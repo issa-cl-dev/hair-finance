@@ -357,18 +357,6 @@ body[data-route="settings"] .fab { display: none; }   /* в настройках
   to   { opacity: 1; transform: none; }
 }
 
-/* при открытии приложения блоки «собираются» с разных сторон: короткий лёгкий эффект (js/app.js, assemble).
-   Анимация с fill «backwards» — после конца на блоках не остаётся ни transform, ни слоя (каретка на iPhone не уезжает) */
-.is-assembling .view.is-entering .page > :not([data-asm]) { animation: none; }
-.is-assembling .view.is-entering [data-asm] {
-  animation: assemble .46s cubic-bezier(.2, .9, .25, 1.1) backwards;
-  animation-delay: calc(var(--k, 0) * 38ms);
-}
-@keyframes assemble {
-  from { opacity: 0; transform: translate(var(--ax, 0px), var(--ay, 28px)) rotate(var(--ar, 0deg)) scale(.93); }
-  to   { opacity: 1; transform: none; }
-}
-
 .page-head { margin-bottom: 26px; }
 .page-title {
   font-size: clamp(30px, 5vw, 44px);
@@ -536,3 +524,123 @@ body[data-route="settings"] .fab { display: none; }   /* в настройках
 }
 /* Mini: внутренние плашки — тоже стекло со светлой кромкой */
 :root[data-mode="minimum"] .well--dim { border-color: color-mix(in srgb, var(--card-border) 70%, transparent); }
+
+/* ==========================================================================
+   Нижняя панель на телефоне — Liquid Glass (как в iOS 26)
+   Плавающая «капсула» над полоской «Домой»: почти прозрачное стекло, которое слегка размывает и насыщает то, что
+   под ним (контент виден, но читается спокойно); светлая кромка ловит свет сверху-слева и снизу-справа, внутри —
+   мягкое свечение «толщины» стекла, снаружи — лёгкая тень. Активный раздел — стеклянная «линза» внутри капсулы.
+   Размытие одно и на маленькой площади — прокрутке не мешает. Где размытия нет или включено «Понижение прозрачности» —
+   плотная плашка, как раньше. Компьютер (от 1000 px) не меняется: там меню слева.
+   ========================================================================== */
+@media (max-width: 999px) {
+  :root {
+    --glass-gap: max(12px, calc(var(--safe-bottom) - 12px));   /* над полоской «Домой»; без неё — 12 px от края */
+    --tabbar-h: calc(62px + var(--glass-gap));
+    --glass-tint: rgba(255, 255, 255, .2);
+    --glass-rim: rgba(255, 255, 255, .9);
+    --glass-rim-soft: rgba(255, 255, 255, .32);
+    --glass-glow: rgba(255, 255, 255, .26);
+    --glass-shade: rgba(32, 43, 61, .07);
+    --glass-shadow: 0 12px 32px -10px rgba(32, 43, 61, .32), 0 2px 8px -2px rgba(32, 43, 61, .1);
+    --glass-filter: blur(9px) saturate(1.9) brightness(1.05);
+    --lens: rgba(255, 255, 255, .5);
+    --lens-rim: rgba(255, 255, 255, .95);
+    --lens-shadow: 0 4px 14px -6px rgba(32, 43, 61, .3);
+    --tab-on: var(--ink);
+  }
+  :root[data-theme="dark"] {
+    --glass-tint: rgba(31, 42, 60, .3);
+    --glass-rim: rgba(255, 255, 255, .42);
+    --glass-rim-soft: rgba(255, 255, 255, .1);
+    --glass-glow: rgba(255, 255, 255, .07);
+    --glass-shade: rgba(0, 0, 0, .14);
+    --glass-shadow: 0 14px 34px -10px rgba(5, 9, 18, .7), 0 2px 8px -2px rgba(5, 9, 18, .35);
+    --glass-filter: blur(9px) saturate(1.7) brightness(.92);
+    --lens: rgba(255, 255, 255, .13);
+    --lens-rim: rgba(255, 255, 255, .38);
+    --lens-shadow: 0 4px 14px -6px rgba(0, 0, 0, .5);
+    --tab-on: var(--accent-strong);
+  }
+
+  /* сама капсула (селектор сильнее правил Mini выше) */
+  :root[data-mode] body .tabbar {
+    left: calc(14px + var(--safe-left)); right: calc(14px + var(--safe-right));
+    bottom: var(--glass-gap);
+    max-width: 460px;
+    margin-inline: auto;
+    padding: 5px;
+    gap: 0;
+    border: 0;
+    border-radius: 999px;
+    isolation: isolate;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, 0) 45%, var(--glass-shade) 100%),
+      var(--glass-tint);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+    box-shadow:
+      inset 0 1px .5px var(--glass-rim),          /* блик по верхней кромке */
+      inset 0 -1px 1px var(--glass-rim-soft),     /* отражённый свет снизу */
+      inset 1px 0 1px var(--glass-rim-soft), inset -1px 0 1px var(--glass-rim-soft),
+      inset 0 0 14px var(--glass-glow),           /* «толщина» стекла */
+      var(--glass-shadow);
+  }
+  /* кромка-преломление: светлая на углах, на которые «падает свет», и почти невидимая посередине */
+  :root[data-mode] body .tabbar::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    border-radius: inherit; padding: 1px; opacity: 1;
+    background: linear-gradient(125deg, var(--glass-rim) 0%, rgba(255, 255, 255, .08) 28%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, .06) 72%, var(--glass-rim-soft) 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  /* мягкий блик-«зеркало» сверху-слева */
+  :root[data-mode] body .tabbar::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+    background: radial-gradient(90% 130% at 18% -35%, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, 0) 60%);
+  }
+  :root[data-theme="dark"][data-mode] body .tabbar::after {
+    background: radial-gradient(90% 130% at 18% -35%, rgba(255, 255, 255, .09) 0%, rgba(255, 255, 255, 0) 60%);
+  }
+
+  /* разделы */
+  :root[data-mode] body .tabbar a { min-height: 52px; border-radius: 999px; color: var(--text-2); transition: color .3s var(--ease); }
+  :root[data-mode] body .tabbar a[aria-current="page"] { color: var(--tab-on); }
+  :root[data-mode] body .tabbar a span { font-weight: 500; }
+  :root[data-mode] body .tabbar a[aria-current="page"] span { font-weight: 600; }
+  :root[data-mode] body .tabbar a svg { transition: transform .35s var(--ease-spring); }
+  :root[data-mode] body .tabbar a:active svg { transform: scale(.88); }
+
+  /* активный раздел — стеклянная линза; переезжает с лёгкой «пружиной», как капля */
+  :root[data-mode] body .tabbar .ind {
+    border-radius: 999px;
+    background:
+      radial-gradient(80% 90% at 30% 0%, rgba(255, 255, 255, .35) 0%, rgba(255, 255, 255, 0) 70%),
+      var(--lens);
+    box-shadow: inset 0 1px .5px var(--lens-rim), inset 0 -1px 1px var(--glass-rim-soft), inset 0 0 10px var(--glass-glow), var(--lens-shadow);
+    transition: transform .55s cubic-bezier(.3, 1.25, .45, 1), width .55s cubic-bezier(.3, 1.25, .45, 1), height .55s var(--ease), opacity .2s ease;
+  }
+  :root[data-theme="dark"][data-mode] body .tabbar .ind {
+    background: radial-gradient(80% 90% at 30% 0%, rgba(255, 255, 255, .12) 0%, rgba(255, 255, 255, 0) 70%), var(--lens);
+  }
+
+  /* «+» — над капсулой и тоже стеклянный, чтобы стоять с ней в одном ряду материалов */
+  :root[data-mode] body .fab {
+    bottom: calc(var(--tabbar-h) + 12px);
+    background: radial-gradient(90% 90% at 30% 10%, rgba(255, 255, 255, .3) 0%, rgba(255, 255, 255, 0) 65%), var(--glass-tint);
+    color: var(--tab-on);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+    box-shadow: inset 0 1px .5px var(--glass-rim), inset 0 -1px 1px var(--glass-rim-soft), inset 0 0 12px var(--glass-glow), var(--glass-shadow);
+  }
+}
+/* без размытия (старые браузеры) или «Понижение прозрачности» в настройках телефона — плотная плашка, всё читается */
+@media (max-width: 999px) and (prefers-reduced-transparency: reduce) {
+  :root[data-mode] body .tabbar, :root[data-mode] body .fab { background: var(--card-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (max-width: 999px) {
+    :root[data-mode] body .tabbar, :root[data-mode] body .fab { background: var(--card-solid); }
+  }
+}

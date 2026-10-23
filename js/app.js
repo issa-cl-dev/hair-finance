@@ -435,26 +435,30 @@
     scroller.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
   });
 
-  /* При открытии приложения блоки «собираются» с разных сторон — короткий лёгкий эффект (стили: .is-assembling в base.css).
-     Только при запуске, не при смене разделов; не мешает работе: блоки кликабельны сразу, всё заканчивается меньше чем за секунду. */
-  const assemble = () => {
-    if (reduced()) return;
-    const blocks = [...viewEl.querySelectorAll('.page-head, .page > .gnote, .page .kpi, .page .card')];
-    if (!blocks.length) return;
-    const from = [[-64, 0, -1.5], [64, 0, 1.5], [0, -44, 0], [0, 52, 0]];   // слева, справа, сверху, снизу
-    blocks.forEach((el, i) => {
-      const [ax, ay, ar] = from[i % from.length];
-      el.dataset.asm = '';
-      el.style.setProperty('--ax', `${ax}px`);
-      el.style.setProperty('--ay', `${ay}px`);
-      el.style.setProperty('--ar', `${ar}deg`);
-      el.style.setProperty('--k', String(Math.min(i, 7)));
-    });
-    document.documentElement.classList.add('is-assembling');
-    setTimeout(() => {
-      document.documentElement.classList.remove('is-assembling');
-      blocks.forEach((el) => { el.removeAttribute('data-asm'); ['--ax', '--ay', '--ar', '--k'].forEach((p) => el.style.removeProperty(p)); });
-    }, 1100);
+  /* ---------- отступы под строку состояния и полоску «Домой» ----------
+     Значок на экране «Домой» (iPhone): режим «до краёв» включает скрипт в <head>, а в первые мгновения после запуска
+     env(safe-area-inset-*) ещё равны нулю. Приложение стартует раньше, шапка вставала под часы и батарею и оставалась
+     там до первого касания (iOS не пересчитывает уже посчитанные стили). Поэтому меряем отступы свежим элементом
+     несколько раз в первые секунды и при повороте/возврате — и подставляем числами. В Telegram отступы ставит telegram.js. */
+  const syncSafeArea = () => {
+    if (FT.tg.active || !/viewport-fit=cover/.test(($('#meta-viewport') || {}).content || '')) return;
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;'
+      + 'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+    document.body.appendChild(probe);
+    const cs = getComputedStyle(probe);
+    const sides = { top: cs.paddingTop, right: cs.paddingRight, bottom: cs.paddingBottom, left: cs.paddingLeft };
+    probe.remove();
+    const root = document.documentElement.style;
+    Object.keys(sides).forEach((k) => { if (root.getPropertyValue(`--safe-${k}`) !== sides[k]) root.setProperty(`--safe-${k}`, sides[k]); });
+  };
+  const watchSafeArea = () => {
+    syncSafeArea();
+    [60, 250, 600, 1200, 2500].forEach((ms) => setTimeout(syncSafeArea, ms));
+    window.addEventListener('resize', syncSafeArea);
+    window.addEventListener('orientationchange', () => setTimeout(syncSafeArea, 300));
+    window.addEventListener('pageshow', syncSafeArea);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) syncSafeArea(); });
   };
 
   /* ---------- старт ---------- */
@@ -467,12 +471,12 @@
     try { keepRoute = sessionStorage.getItem('hf:keep') === '1'; sessionStorage.removeItem('hf:keep'); } catch (e) { /* без sessionStorage — Главная */ }
     if (!keepRoute && routeFromHash() !== 'home') { try { history.replaceState(null, '', `${location.pathname}${location.search}#/home`); } catch (e) { location.hash = '#/home'; } }
     FT.theme.apply();
+    watchSafeArea();
     buildChrome();
     store.subscribe(schedule);
     window.addEventListener('hashchange', go);
     $('#boot') && $('#boot').remove();
     go();
-    assemble();
     scroller.focus({ preventScroll: true });   // на компьютере: стрелки и «пробел» листают сразу
     if (!store.get().settings.onboarded) setTimeout(() => FT.forms.onboarding(), 450);
   };
