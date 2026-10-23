@@ -1,4 +1,4 @@
-# Arkad — настройки выкладки на Netlify через программу Netlify (перетаскивание папки серверную функцию не выкладывает).
+# Hair Finance — настройки выкладки на Netlify через программу Netlify (перетаскивание папки серверную функцию не выкладывает).
 # Выложить:  npm run deploy   (= node make-deploy.js + npx netlify-cli deploy --prod). Подробно — docs/BACKUP-SERVER.md.
 [build]
   publish = "deploy"                 # статический сайт собирает node make-deploy.js

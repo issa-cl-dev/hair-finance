@@ -1,4 +1,4 @@
-/* Arkad — функция Netlify: копия данных файлом для Telegram на Android. Вся логика — в server/backup-core.mjs.
+/* Hair Finance — функция Netlify: копия данных файлом для Telegram на Android. Вся логика — в server/backup-core.mjs.
    Токен бота — переменная окружения BOT_TOKEN в настройках сайта Netlify (вписывает владелец; в код и git не попадает). */
 import { getStore } from '@netlify/blobs';
 import { handle } from '../../server/backup-core.mjs';

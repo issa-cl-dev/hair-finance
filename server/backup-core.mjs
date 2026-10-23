@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Arkad — копия данных файлом для Telegram на Android (серверная часть)
+   Hair Finance — копия данных файлом для Telegram на Android (серверная часть)
 
    Зачем: встроенный браузер Telegram на Android не сохраняет файлы, а Telegram.WebApp.downloadFile принимает только
    https-ссылку. Поэтому копия на минуты кладётся на сервер сайта и скачивается оттуда настоящим файлом.
@@ -9,7 +9,7 @@
      тело = 12 байт iv + шифротекст с тегом. Запрос подписан Telegram (заголовок X-Telegram-Init-Data, проверка по токену
      бота). Сервер кладёт шифротекст в хранилище на 10 минут и отвечает { id }.
    • GET ?id=…&k=…&name=… — эту ссылку открывает сам Telegram (downloadFile). Ключ k приходит только в этот момент:
-     сервер расшифровывает и отдаёт файл arkad-ГГГГ-ММ-ДД.json. Не больше 3 скачиваний, потом копия удаляется;
+     сервер расшифровывает и отдаёт файл hair-finance-ГГГГ-ММ-ДД.json. Не больше 3 скачиваний, потом копия удаляется;
      просроченные удаляются при следующих загрузках.
    Ограничения: до 5 МБ, 20 загрузок в час на человека, подпись Telegram не старше суток.
    Здесь нет ничего про Netlify: хранилище и токен передаются снаружи (netlify/functions/backup.mjs и тесты).
@@ -53,7 +53,7 @@ export const checkInitData = (initData, botToken, nowSec) => {
 
 const ID = /^[A-Za-z0-9_-]{24}$/;
 const KEY = /^[A-Za-z0-9_-]{43}$/;                       // 32 байта в base64url
-const NAME = /^arkad-\d{4}-\d{2}-\d{2}\.json$/;
+const NAME = /^(?:arkad|hair-finance)-\d{4}-\d{2}-\d{2}\.json$/;
 
 /** Удалить просроченные копии (не больше 50 за раз — их и так единицы). */
 const purge = async (store, now) => {
@@ -89,7 +89,7 @@ const download = async (req, { store, now }) => {
   const url = new URL(req.url);
   const id = url.searchParams.get('id') || '';
   const k = url.searchParams.get('k') || '';
-  const name = NAME.test(url.searchParams.get('name') || '') ? url.searchParams.get('name') : 'arkad.json';
+  const name = NAME.test(url.searchParams.get('name') || '') ? url.searchParams.get('name') : 'hair-finance.json';
   if (!ID.test(id) || !KEY.test(k)) return json(400, { error: 'params' });
   const key = `b/${id}`;
   const got = await store.getWithMetadata(key, { type: 'arrayBuffer' });

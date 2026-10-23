@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Arkad — Заметки
+   Hair Finance — Заметки
    Чат с самим собой (как «Избранное» в Telegram): цели, идеи, напоминания.
    Рядом — витрина будущего ИИ-помощника (заглушка).
    ========================================================================== */
@@ -74,7 +74,7 @@
         </form>
       </section>
       <aside class="card card--tone-calm t-bot" style="--i:2" data-level="none" aria-labelledby="h-bot">
-        <div class="card__head"><h2 class="card__title" id="h-bot">${icon('bot')}Помощник Arkad</h2><span class="pill pill--soon">Скоро</span></div>
+        <div class="card__head"><h2 class="card__title" id="h-bot">${icon('bot')}Помощник Hair Finance</h2><span class="pill pill--soon">Скоро</span></div>
         <div class="bot">
           <p class="bot__msg">Привет! Я разберу ваши траты, найду пробоины и помогу составить план — прямо здесь, в чате.</p>
           <div class="bot__ask" aria-hidden="true"><span>Куда ушла зарплата?</span><span>Сколько могу отложить?</span><span>План на 6 месяцев</span></div>

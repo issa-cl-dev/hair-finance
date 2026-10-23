@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Arkad — Настройки
+   Hair Finance — Настройки
    Профиль · внешний вид · деньги и правило Аркада · данные · заглушки на будущее.
    ========================================================================== */
 (function (FT) {
@@ -108,13 +108,13 @@
       <section class="card t-set" style="--i:4" aria-labelledby="h-tg">
         <div class="card__head"><h2 class="card__title" id="h-tg">${icon('telegram')}Telegram</h2><span class="pill ${tgOn ? 'pill--pos' : ''}">${tgOn ? 'Открыто в Telegram' : 'Обычный браузер'}</span></div>
         <p class="muted">${tgOn
-    ? 'Вы открыли Arkad внутри Telegram. Цвета подстраиваются под тему и безопасные зоны экрана, «Назад» работает как кнопка Telegram, а действия сопровождаются лёгким откликом.'
+    ? 'Вы открыли Hair Finance внутри Telegram. Цвета подстраиваются под тему и безопасные зоны экрана, «Назад» работает как кнопка Telegram, а действия сопровождаются лёгким откликом.'
     : 'Сейчас вы в обычном браузере. Через бота в Telegram приложение подключает тему, безопасные зоны, кнопку «Назад» и вибро-отклик.'}</p>
       </section>
 
       <section class="card t-set" style="--i:5" aria-labelledby="h-about">
         <div class="card__head"><h2 class="card__title" id="h-about">О приложении</h2><span class="pill">версия ${esc(FT.version.app)}</span></div>
-        <p class="muted">Arkad не собирает данные: нет регистрации, аналитики и рекламы. Всё хранится на вашем устройстве.</p>
+        <p class="muted">Hair Finance не собирает данные: нет регистрации, аналитики и рекламы. Всё хранится на вашем устройстве.</p>
         <div class="cluster" style="margin-top:14px">
           <button class="btn" data-action="whats-new">${icon('sparkle')}Что нового</button>
           <button class="btn" data-action="report-problem">${icon('bell')}Сообщить о проблеме</button>
@@ -290,14 +290,14 @@
      уходила в буфер текстом), поэтому там: системное «Поделиться» с файлом (iPhone и где поддерживается — «Сохранить в Файлы»
      или отправить себе в «Избранное»). Если и этого нет (Android), — шторка: копия текстом в буфер и подсказка, как её
      сохранить и вернуть кнопкой «Вставить копию». Файл и текст — одно и то же содержимое, загружаются одинаково. */
-  const backupName = () => `arkad-${todayFn()}.json`;
+  const backupName = () => `hair-finance-${todayFn()}.json`;
   const shareFile = async (json) => {
     if (typeof File === 'undefined' || !navigator.canShare || !navigator.share) return 'no';
     // json разрешён не везде (Chrome пропускает только «текстовые» типы) — тогда тот же файл как текст
     const variants = [new File([json], backupName(), { type: 'application/json' }), new File([json], `${backupName()}.txt`, { type: 'text/plain' })];
     const file = variants.find((fl) => { try { return navigator.canShare({ files: [fl] }); } catch (e) { return false; } });
     if (!file) return 'no';
-    try { await navigator.share({ files: [file], title: 'Копия данных Arkad' }); return 'ok'; } catch (e) { return e && e.name === 'AbortError' ? 'cancel' : 'no'; }
+    try { await navigator.share({ files: [file], title: 'Копия данных Hair Finance' }); return 'ok'; } catch (e) { return e && e.name === 'AbortError' ? 'cancel' : 'no'; }
   };
   const download = (json) => {
     const a = document.createElement('a');
@@ -366,7 +366,7 @@
   const importText = async (text) => {
     let data = null;
     try { data = JSON.parse(String(text || '').trim()); } catch (e) { data = null; }
-    if (!data || typeof data !== 'object' || !Array.isArray(data.transactions)) { ui.toast('Не удалось прочитать: это не копия Arkad', { tone: 'error' }); return false; }
+    if (!data || typeof data !== 'object' || !Array.isArray(data.transactions)) { ui.toast('Не удалось прочитать: это не копия Hair Finance', { tone: 'error' }); return false; }
     const ok = await ui.confirm({ title: 'Загрузить копию?', text: 'Текущие данные на этом устройстве будут заменены данными из копии.', label: 'Заменить данные' });
     if (!ok) return false;
     const snap = store.snapshot();

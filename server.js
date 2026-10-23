@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Arkad — мини-сервер для локального запуска (без зависимостей).
+/* Hair Finance — мини-сервер для локального запуска (без зависимостей).
 
    node server.js           →  только этот компьютер:  http://localhost:5173
    node server.js --phone   →  ещё и телефон в той же Wi-Fi: http://<адрес компьютера>:5173
@@ -49,7 +49,7 @@ http.createServer((req, res) => {
     res.end(data);
   });
 }).listen(PORT, HOST, () => {
-  console.log(`\nArkad запущен${APP !== ROOT ? ` (приложение из ${path.relative(ROOT, APP)}/)` : ''}\n`);
+  console.log(`\nHair Finance запущен${APP !== ROOT ? ` (приложение из ${path.relative(ROOT, APP)}/)` : ''}\n`);
   console.log(`  На этом компьютере:  http://localhost:${PORT}`);
   if (PHONE) {
     const ips = lanAddresses();

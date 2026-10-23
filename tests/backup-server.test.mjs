@@ -42,8 +42,8 @@ const encrypt = async (text) => {
   return { body, k: Buffer.from(key).toString('base64url') };
 };
 
-const post = (body, headers = {}) => new Request('https://arkad.test/api/backup', { method: 'POST', body, headers: { 'X-Telegram-Init-Data': initData(), ...headers } });
-const get = (id, k, name = 'arkad-2026-10-16.json') => new Request(`https://arkad.test/api/backup?id=${id}&k=${k}&name=${name}`);
+const post = (body, headers = {}) => new Request('https://hair-finance.test/api/backup', { method: 'POST', body, headers: { 'X-Telegram-Init-Data': initData(), ...headers } });
+const get = (id, k, name = 'hair-finance-2026-10-16.json') => new Request(`https://hair-finance.test/api/backup?id=${id}&k=${k}&name=${name}`);
 
 const COPY = JSON.stringify({ v: 1, transactions: [{ id: 'a', amount: 500 }], settings: { currency: 'RUB' } });
 
@@ -59,7 +59,7 @@ test('копия: загрузка → скачивание файлом → п�
     const r = await handle(get(id, k), { store, botToken: TOKEN, now: NOW + 1000 });
     assert.equal(r.status, 200);
     assert.equal(await r.text(), COPY);
-    assert.match(r.headers.get('content-disposition'), /attachment; filename="arkad-2026-10-16\.json"/);
+    assert.match(r.headers.get('content-disposition'), /attachment; filename="hair-finance-2026-10-16\.json"/);
   }
   assert.equal((await handle(get(id, k), { store, botToken: TOKEN, now: NOW + 2000 })).status, 404);
   assert.equal(store.m.has(`b/${id}`), false);

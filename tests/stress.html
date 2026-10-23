@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arkad — прогон через интерфейс</title>
+<title>Hair Finance — прогон через интерфейс</title>
 <style>
   body { font: 14px/1.5 -apple-system, system-ui, sans-serif; margin: 0; padding: 24px; background: #f4f4f6; color: #131316; max-width: 1000px; }
   h1 { font-size: 22px; margin: 0 0 4px; }
@@ -211,7 +211,7 @@ const partB = async (corpus, users, opsPer) => {
   say(`\nГотово за ${Math.round((Date.now() - t0) / 1000)} с`);
   list.forEach((f) => say(`\n[${f.code}] ${f.title} — ${f.count} раз\n  ${f.examples.map((e) => JSON.stringify(e)).join('\n  ')}`));
   window.__stress = { checks, ops, findings: list };
-  document.title = list.length ? 'FOUND — Arkad stress' : 'CLEAN — Arkad stress';
+  document.title = list.length ? 'FOUND — Hair Finance stress' : 'CLEAN — Hair Finance stress';
 })();
 </script>
 </body>

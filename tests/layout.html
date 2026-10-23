@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arkad — проверка раскладки</title>
+<title>Hair Finance — проверка раскладки</title>
 <style>
   body { font: 14px/1.5 -apple-system, system-ui, sans-serif; margin: 0; padding: 24px; background: #f4f4f6; color: #131316; max-width: 980px; }
   h1 { font-size: 22px; margin: 0 0 4px; }
@@ -20,7 +20,7 @@
 </style>
 </head>
 <body>
-<h1>Раскладка Arkad</h1>
+<h1>Раскладка Hair Finance</h1>
 <p class="hint">Проверяет на разных ширинах экрана: нет ли пустот в карточках «Долги» и «Сундук», ровные ли чипы и строки, не растут ли карточки вместе со списками, виден ли «блюр» у края каруселей. Данные в браузере не меняются (запись отключена, localStorage возвращается как был).</p>
 <div id="summary">Идёт проверка…</div>
 <table id="out"></table>
@@ -623,7 +623,7 @@ const voidBelow = (el) => {
   s.className = bad ? 'bad' : 'ok';
   s.textContent = `${MODE === 'pro' ? 'Pro' : 'Mini'} · ${bad ? `Есть ошибки: ${bad} из ${results.length}` : `Всё в порядке: ${results.length} проверок`}`;
   window.__layout = { total: results.length, failed: bad, results };
-  document.title = bad ? 'FAIL — Arkad layout' : 'OK — Arkad layout';
+  document.title = bad ? 'FAIL — Hair Finance layout' : 'OK — Hair Finance layout';
 })();
 </script>
 </body>

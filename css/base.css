@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Arkad — основа: сброс, типографика, фон, каркас (шапка, навигация)
+   Hair Finance — основа: сброс, типографика, фон, каркас (шапка, навигация)
    ========================================================================== */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -160,7 +160,7 @@ img, svg { -webkit-user-drag: none; }
   background: var(--ink);
   color: var(--on-ink);
 }
-.brand__mark svg { width: 20px; height: 14px; }
+.brand__mark svg { width: 15px; height: 18px; }
 
 .nav {
   position: relative;
@@ -247,7 +247,7 @@ img, svg { -webkit-user-drag: none; }
 .mode-switch.is-set.to-left .ms-thumb { transition: left .3s cubic-bezier(.3, 1.45, .55, 1), right .44s cubic-bezier(.6, 0, .2, 1) .07s; }
 .mode-switch button:active { transform: scale(.96); }
 .topbar .mode-switch [data-mode="pro"][aria-pressed="true"] { color: #fff; }
-/* на телефоне места мало: слово «arkad» уступает место переключателю, остаётся знак */
+/* на телефоне места мало: слово «Hair Finance» уступает место переключателю, остаётся знак */
 @media (max-width: 479px) {
   .brand__word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .topbar { gap: 10px; }

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Arkad — запуск: маршрутизация, шапка, нижняя навигация, перерисовка
+   Hair Finance — запуск: маршрутизация, шапка, нижняя навигация, перерисовка
    ========================================================================== */
 (function (FT) {
   'use strict';
@@ -178,7 +178,7 @@
     ui.hscroll(viewEl, hs);
     markFresh(known);
     if (anchor) { restoreAnchor(anchor); softShrink(anchor.h); }
-    document.title = `${view.title} — Arkad`;
+    document.title = `${view.title} — Hair Finance`;
     markNav();
     syncTopbar();
     syncKbd();
@@ -211,7 +211,7 @@
       }
     }
     if (!html && iosTab && !a2hsHidden && current === 'home') {
-      html = noticeHtml('Добавьте Arkad на экран «Домой».', 'В Safari iPhone стирает данные сайтов, которыми не пользовались неделю. Кнопка «Поделиться» → «На экран “Домой”» — и данные в безопасности.', [['a2hs-hide', 'Понятно']]);
+      html = noticeHtml('Добавьте Hair Finance на экран «Домой».', 'В Safari iPhone стирает данные сайтов, которыми не пользовались неделю. Кнопка «Поделиться» → «На экран “Домой”» — и данные в безопасности.', [['a2hs-hide', 'Понятно']]);
     }
     if (noticeEl.innerHTML !== html) noticeEl.innerHTML = html;
     noticeEl.hidden = !html;

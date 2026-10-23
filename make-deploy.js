@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Arkad — сборка папки для хостинга.
+/* Hair Finance — сборка папки для хостинга.
 
    node make-deploy.js    →  создаёт папку deploy/ с файлами приложения.
    Эту папку (и только её) нужно загружать на хостинг: в ней нет тестов, референсов и служебных файлов.
@@ -93,9 +93,9 @@ const pick = (mode) => (!MODE.PRO_ON ? '<!-- Pro выключен (js/mode.js, P
    с теми же данными) */
 const PRO_REDIRECT = `<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arkad</title>
+<title>Hair Finance</title>
 <script>try { localStorage.setItem(${JSON.stringify(MODE.KEY)}, 'minimum'); } catch (e) {} location.replace('index.html' + location.search + location.hash);</script>
-</head><body><a href="index.html">Открыть Arkad</a></body></html>
+</head><body><a href="index.html">Открыть Hair Finance</a></body></html>
 `;
 
 /* ---------- склейка ---------- */

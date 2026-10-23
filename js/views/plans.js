@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Arkad — экран «Планы»: ближайшие покупки по категориям.
+   Hair Finance — экран «Планы»: ближайшие покупки по категориям.
    Наверху — сколько всего и что из этого по карману сейчас; ниже — список по категориям.
    Расчёты — js/plans.js, формы — js/planforms.js.
    ========================================================================== */
@@ -87,7 +87,7 @@
   /* ---------- карточка со списком ---------- */
   const intro = () => `<div class="empty">
       <span class="empty__icon">${icon('list')}</span><b>Запишите, что собираетесь купить</b>
-      <p>Небольшие покупки ближайших месяцев — с ценой и сроком. Arkad покажет, что по карману уже сейчас, а что — после дохода.</p>
+      <p>Небольшие покупки ближайших месяцев — с ценой и сроком. Hair Finance покажет, что по карману уже сейчас, а что — после дохода.</p>
       <div class="cluster" style="justify-content:center"><button class="btn btn--sm btn--ink" data-action="plan-new">${icon('plus')}Добавить покупку</button></div>
       <div class="chips" style="justify-content:center;margin-top:6px">${P.EXAMPLES.map((e) => `<button type="button" class="chip--btn" data-action="plan-preset" data-name="${esc(e.name)}" data-price="${e.price}" data-category="${e.category}">${esc(e.name)}</button>`).join('')}</div>
     </div>`;

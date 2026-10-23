@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arkad — нагрузка на интерфейс</title>
+<title>Hair Finance — нагрузка на интерфейс</title>
 <style>
   body { font: 14px/1.5 -apple-system, system-ui, sans-serif; margin: 0; padding: 24px; background: #f4f4f6; color: #131316; max-width: 1000px; }
   h1 { font-size: 22px; margin: 0 0 4px; }
@@ -199,7 +199,7 @@ const ROUTES = ['home', 'load', 'plan', 'goals', 'analytics', 'notes', 'settings
   const s = document.getElementById('summary');
   s.textContent = list.length ? `Найдено: ${list.map((f) => `${f.code} ×${f.count}`).join(', ')}` : 'Чисто: на всех объёмах экраны и формы работают';
   s.className = list.length ? 'bad' : 'ok';
-  document.title = `${list.length ? 'FOUND' : 'CLEAN'} — Arkad load`;
+  document.title = `${list.length ? 'FOUND' : 'CLEAN'} — Hair Finance load`;
   list.forEach((f) => say(`\n[${f.code}] ${f.title} ×${f.count}\n${JSON.stringify(f.examples, null, 1)}`));
   window.__load = { results, findings: list };
 })();

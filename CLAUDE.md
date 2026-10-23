@@ -1,7 +1,7 @@
-# Arkad — инструкция для Claude
+# Hair Finance — инструкция для Claude
 
-Личный финансовый трекер «Arkad» (спокойные финансы, правило Аркада 10/70/20). Сейчас — Telegram Mini App
-(бот @arkad_finance_bot, основной сайт — Cloudflare Pages https://arkad-ak9.pages.dev/ (проект `arkad`); старая версия 0.4.1 остаётся на Netlify https://finance-track-arkad.netlify.app/ и не трогается без «да» владельца; данные в браузере у сайтов разные), позже — App Store / Google Play.
+Личный финансовый трекер «Hair Finance» (бывший Arkad; спокойные финансы, «Правило Аркада» 10/70/20 и «Сундук Аркада» — названия методики, остаются). Сейчас — Telegram Mini App
+(новый бот и домен — по плану: hair-finans.ru (основной), хайр-финанс.рф (переадресация); Cloudflare Pages — новый проект, имя уточнить). Старая версия Arkad — папка `Finance-trac`, Cloudflare Pages https://arkad-ak9.pages.dev/ и Netlify https://finance-track-arkad.netlify.app/: не трогать без «да» владельца. Данные в браузере у каждого адреса свои — переносить копией-файлом. Ключи хранилища `arkad:*` и база IndexedDB `arkad` НЕ переименовывать (иначе пропадут данные), файлы копий `arkad-…json` импортируются по-прежнему.
 Пользователь — владелец продукта, пишет по-русски, не программист: объяснять просто, шаги для него — по пунктам.
 
 ## Где что
@@ -19,7 +19,7 @@ node --test tests/logic.test.js      # расчёты (должно быть 0 f
 node --test tests/bugs.test.js       # воспроизведения ошибок: todo = ещё не исправлено
 node tests/simulate.js --quick       # 150 виртуальных пользователей (~20 с); полный прогон без --quick — 1200 (~2 мин)
 node server.js                       # http://localhost:5173 ; проверки в браузере: /tests/layout.html, /tests/stress.html, /tests/load.html (большие данные)
-node make-deploy.js                  # собрать deploy/ (Pro сейчас выключен: pro.html переадресует на index.html). Выкладка на Cloudflare: npx wrangler pages deploy deploy --project-name arkad — только по «да» владельца
+node make-deploy.js                  # собрать deploy/ (Pro сейчас выключен: pro.html переадресует на index.html). Выкладка на Cloudflare: npx wrangler pages deploy deploy --project-name <имя-проекта> — только по «да» владельца
                                      # проверки обеих версий: /tests/layout.html (Pro) и /tests/layout.html?mode=minimum
 node server.js --dir deploy --port 5174   # собранная версия; те же /tests/… проверяют именно её
 node --test tests/backup-server.test.mjs  # сервер копии данных (server/backup-core.mjs); всё сразу: npm test
