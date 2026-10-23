@@ -305,10 +305,20 @@
       FT.theme.apply();
       render({ animate: false });
     };
-    // плавное растворение — только на компьютере; на телефоне переключаем мгновенно (легче и без «снимков» страницы)
-    const desktop = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    if (desktop && document.startViewTransition && !reduced()) {
-      try { document.startViewTransition(apply); return; } catch (e) { /* упадём на обычное переключение */ }
+    // новая тема «расходится кругом» от логотипа (View Transitions: на телефоне — iOS 18+ и Chrome; где их нет — переключаем мгновенно)
+    if (document.startViewTransition && !reduced()) {
+      try {
+        const brand = document.querySelector('.brand');
+        const r = brand ? brand.getBoundingClientRect() : { left: 0, top: 0, width: 40, height: 40 };
+        const x = r.left + Math.min(r.height, r.width) / 2, y = r.top + r.height / 2;   // центр знака «H» в логотипе
+        const reach = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+        const t = document.startViewTransition(apply);
+        t.ready.then(() => document.documentElement.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${Math.ceil(reach)}px at ${x}px ${y}px)`] },
+          { duration: 520, easing: 'cubic-bezier(.4, 0, .2, 1)', pseudoElement: '::view-transition-new(root)' },
+        )).catch(() => { /* переход отменён — тема уже применена */ });
+        return;
+      } catch (e) { /* упадём на обычное переключение */ }
     }
     apply();
   });
@@ -425,6 +435,28 @@
     scroller.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
   });
 
+  /* При открытии приложения блоки «собираются» с разных сторон — короткий лёгкий эффект (стили: .is-assembling в base.css).
+     Только при запуске, не при смене разделов; не мешает работе: блоки кликабельны сразу, всё заканчивается меньше чем за секунду. */
+  const assemble = () => {
+    if (reduced()) return;
+    const blocks = [...viewEl.querySelectorAll('.page-head, .page > .gnote, .page .kpi, .page .card')];
+    if (!blocks.length) return;
+    const from = [[-64, 0, -1.5], [64, 0, 1.5], [0, -44, 0], [0, 52, 0]];   // слева, справа, сверху, снизу
+    blocks.forEach((el, i) => {
+      const [ax, ay, ar] = from[i % from.length];
+      el.dataset.asm = '';
+      el.style.setProperty('--ax', `${ax}px`);
+      el.style.setProperty('--ay', `${ay}px`);
+      el.style.setProperty('--ar', `${ar}deg`);
+      el.style.setProperty('--k', String(Math.min(i, 7)));
+    });
+    document.documentElement.classList.add('is-assembling');
+    setTimeout(() => {
+      document.documentElement.classList.remove('is-assembling');
+      blocks.forEach((el) => { el.removeAttribute('data-asm'); ['--ax', '--ay', '--ar', '--k'].forEach((p) => el.style.removeProperty(p)); });
+    }, 1100);
+  };
+
   /* ---------- старт ---------- */
   const boot = async () => {
     u.setCurrency(store.get().settings.currency);
@@ -440,6 +472,7 @@
     window.addEventListener('hashchange', go);
     $('#boot') && $('#boot').remove();
     go();
+    assemble();
     scroller.focus({ preventScroll: true });   // на компьютере: стрелки и «пробел» листают сразу
     if (!store.get().settings.onboarded) setTimeout(() => FT.forms.onboarding(), 450);
   };

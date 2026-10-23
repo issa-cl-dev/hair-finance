@@ -8,7 +8,7 @@
   const APP_VERSION = '0.4.1';
 
   /** Куда тестировщики шлют отчёты о проблемах. */
-  const REPORT_CHAT = { name: '@bagiarkada', url: 'https://t.me/bagiarkada' };
+  const REPORT_CHAT = { name: '@hairfinance_support', url: 'https://t.me/hairfinance_support' };
 
   /** Коротко и по-человечески, новые версии — сверху. */
   const CHANGELOG = [

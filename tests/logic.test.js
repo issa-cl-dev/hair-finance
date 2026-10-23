@@ -1260,7 +1260,7 @@ test('версия: одна на всё приложение, в «Что но�
   assert.match(V.app, /^\d+\.\d+\.\d+$/);
   assert.equal(V.changelog[0].v, V.app);                                       // последняя запись — текущая версия
   assert.ok(V.changelog.every((c, i, a) => /^\d+\.\d+\.\d+$/.test(c.v) && /^\d{4}-\d{2}-\d{2}$/.test(c.date) && c.items.length > 0 && (i === 0 || a[i - 1].date >= c.date)));
-  assert.equal(V.reportChat.url, 'https://t.me/bagiarkada');
+  assert.equal(V.reportChat.url, 'https://t.me/hairfinance_support');
   assert.ok(!/localhost|127\.0\.0\.1/.test(JSON.stringify(V.reportChat)));
 });
 
