@@ -19,7 +19,7 @@
     pro: { label: 'Pro', screens: null },                                    // null — все экраны
   };
   const PAGES = { minimum: 'index.html', pro: 'pro.html' };                // страницы собранного сайта (make-deploy.js)
-  const KEY = 'arkad:mode';
+  const KEY = 'hf:mode';
 
   const root = typeof document !== 'undefined' && document.documentElement;
   // data-mode прямо в разметке ставит только сборка: значит, это сайт с двумя страницами, а не разработка
@@ -32,7 +32,7 @@
 
   /**
    * Какую версию открыть (на сайте: index.html — Mini, pro.html — Pro; см. make-deploy.js).
-   * stored — выбор, сохранённый раньше (arkad:mode); st — данные приложения (arkad:v1); here — версия открытой страницы.
+   * stored — выбор, сохранённый раньше (hf:mode); st — данные приложения (hf:v1); here — версия открытой страницы.
    * Сохранённый выбор главнее всего; прямая ссылка на Pro — это тоже выбор; у кого уже есть данные — Pro (привычный вид);
    * новые пользователи — Mini.
    * Функция самодостаточная (без внешних переменных): сборка вставляет её текст в начало страницы, до загрузки скриптов.

@@ -1,7 +1,7 @@
 # Hair Finance — инструкция для Claude
 
 Личный финансовый трекер «Hair Finance» (бывший Arkad; спокойные финансы, «Правило Аркада» 10/70/20 и «Сундук Аркада» — названия методики, остаются). Сейчас — Telegram Mini App
-(новый бот и домен — по плану: hair-finans.ru (основной), хайр-финанс.рф (переадресация); Cloudflare Pages — проект `hair-finance`, адрес https://hair-finance-3e6.pages.dev/). Старая версия Arkad — папка `Finance-trac`, Cloudflare Pages https://arkad-ak9.pages.dev/ и Netlify https://finance-track-arkad.netlify.app/: не трогать без «да» владельца. Данные в браузере у каждого адреса свои — переносить копией-файлом. Ключи хранилища `arkad:*` и база IndexedDB `arkad` НЕ переименовывать (иначе пропадут данные), файлы копий `arkad-…json` импортируются по-прежнему.
+(новый бот и домен — по плану: hair-finans.ru (основной), хайр-финанс.рф (переадресация); Cloudflare Pages — проект `hair-finance`, адрес https://hair-finance-3e6.pages.dev/). Старая версия Arkad — папка `Finance-trac`, Cloudflare Pages https://arkad-ak9.pages.dev/ и Netlify https://finance-track-arkad.netlify.app/: не трогать без «да» владельца. Данные в браузере у каждого адреса свои — переносить копией-файлом. Ключи хранилища теперь `hf:*` (localStorage `hf:v1`, IndexedDB `hairfinance`); прежние `arkad:v1` и база `arkad` только читаются как запасные и один раз копируются под новое имя — их не удалять и не писать. Файлы копий `arkad-…json` импортируются по-прежнему.
 Пользователь — владелец продукта, пишет по-русски, не программист: объяснять просто, шаги для него — по пунктам.
 
 ## Где что

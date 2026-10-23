@@ -385,7 +385,7 @@
       submit: { label: 'Загрузить', onSubmit: (v) => {
         // вопрос «Заменить данные?» — следующей шторкой, когда эта закроется
         const text = v.backup;
-        document.addEventListener('arkad:sheet-closed', () => importText(text), { once: true });
+        document.addEventListener('hf:sheet-closed', () => importText(text), { once: true });
         return true;
       } },
     });
@@ -394,7 +394,7 @@
   /** Копия сохранена: запоминаем дату (экран «Данные» и напоминание на Главной от неё считают) и гасим напоминание. */
   const backupDone = () => {
     store.setSettings({ lastBackup: todayFn() });
-    document.dispatchEvent(new CustomEvent('arkad:backup-saved'));
+    document.dispatchEvent(new CustomEvent('hf:backup-saved'));
   };
   ui.on('set-import', () => { const i = document.getElementById('set-file'); if (i) i.click(); });
   ui.on('set-demo', async () => {

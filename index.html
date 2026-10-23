@@ -36,7 +36,7 @@
         if (tg || standalone) document.getElementById('meta-viewport').setAttribute('content', 'width=device-width, initial-scale=1, viewport-fit=cover');
       } catch (e) {}
       try {
-        var s = JSON.parse(localStorage.getItem('arkad:v1') || '{}').settings || {};
+        var s = JSON.parse(localStorage.getItem('hf:v1') || localStorage.getItem('arkad:v1') || '{}').settings || {};
         var dark = s.theme === 'dark' || ((!s.theme || s.theme === 'auto') && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       } catch (e) {}
@@ -61,7 +61,7 @@
           + '<div style="display:flex;gap:10px"><button id="app-fail-r" style="flex:1;min-height:46px;border:0;border-radius:14px;background:#131316;color:#fff;font:inherit">Обновить</button><button id="app-fail-m" style="flex:1;min-height:46px;border:0;border-radius:14px;background:#ececf0;color:#131316;font:inherit">Сбросить вид</button></div>';
         document.body.appendChild(box);
         document.getElementById('app-fail-r').onclick = function () { location.reload(); };
-        document.getElementById('app-fail-m').onclick = function () { try { localStorage.removeItem('arkad:mode'); } catch (e) {} location.replace('index.html'); };
+        document.getElementById('app-fail-m').onclick = function () { try { localStorage.removeItem('hf:mode'); } catch (e) {} location.replace('index.html'); };
       }, 5000);
     })();
   </script>

@@ -1197,7 +1197,7 @@ test('старые данные без archived читаются: закрыты
 });
 
 /* ---------- не терять данные (T10, BUG-15 этап 0) ---------- */
-test('хранилище: сбой записи (квота/приватный режим) — событие arkad:storage-full один раз, данные остаются в памяти; потом arkad:storage-ok', () => {
+test('хранилище: сбой записи (квота/приватный режим) — событие hf:storage-full один раз, данные остаются в памяти; потом hf:storage-ok', () => {
   const events = [];
   globalThis.dispatchEvent = (e) => { events.push(e.type); return true; };
   const realSet = globalThis.localStorage.setItem;
@@ -1211,13 +1211,13 @@ test('хранилище: сбой записи (квота/приватный �
     store.setSettings({ userName: 'Аня Б' });
     store.flush();
     assert.equal(store.persistent(), false);
-    assert.deepEqual(events, ['arkad:storage-full']);                      // не на каждое сохранение, а при переходе
+    assert.deepEqual(events, ['hf:storage-full']);                      // не на каждое сохранение, а при переходе
     assert.equal(store.get().settings.userName, 'Аня Б');                  // состояние живёт в памяти
     globalThis.localStorage.setItem = realSet;
     store.setSettings({ userName: 'Аня В' });
     store.flush();
     assert.equal(store.persistent(), true);
-    assert.deepEqual(events, ['arkad:storage-full', 'arkad:storage-ok']);
+    assert.deepEqual(events, ['hf:storage-full', 'hf:storage-ok']);
   } finally {
     globalThis.localStorage.setItem = realSet;
     delete globalThis.dispatchEvent;
@@ -1336,10 +1336,10 @@ test('«себе 0%» и запас «на 0 месяцев» не дают де
 
 test('оборванная запись в хранилище: приложение стартует с нуля, а сырой текст сохраняется рядом, а не затирается', () => {
   const cut = '{"v":1,"transactions":[{"id":"a","type":"income","amount":5000,"date":"2026-10-01"},{"id":"b","ty';
-  globalThis.localStorage.setItem('arkad:v1', cut);
+  globalThis.localStorage.setItem('hf:v1', cut);
   store.reload();
   assert.equal(store.get().transactions.length, 0);
-  assert.equal(globalThis.localStorage.getItem('arkad:v1:broken'), cut);
+  assert.equal(globalThis.localStorage.getItem('hf:v1:broken'), cut);
   store.reset();
 });
 
@@ -1834,3 +1834,36 @@ test('переключатель версии: адрес другой верс�
     }
   });
 }
+
+/* ---------- переименование: данные из прежних ключей (arkad:*) читаются и копируются под новое имя ---------- */
+test('старые данные (arkad:v1) читаются после переименования: копируются в hf:v1, старая запись остаётся', () => {
+  const old = JSON.stringify({ v: 1, settings: { userName: 'Из старого', currency: 'RUB' }, transactions: [{ id: 'o1', type: 'income', amount: 777, date: '2026-10-01', category: 'salary' }] });
+  const clean = (() => { const d = {}; return { getItem: (k) => d[k] ?? null, setItem: (k, v) => { d[k] = String(v); } }; })();
+  const real = globalThis.localStorage;
+  globalThis.localStorage = clean;
+  try {
+    clean.setItem('arkad:v1', old);
+    store.reload();
+    assert.equal(store.get().settings.userName, 'Из старого');
+    assert.equal(store.get().transactions.length, 1);
+    assert.equal(clean.getItem('hf:v1'), old);        // скопировано под новое имя
+    assert.equal(clean.getItem('arkad:v1'), old);     // старая запись не тронута
+    // дальше живём на новом ключе: сохранение пишет в hf:v1, а не в arkad:v1
+    store.setSettings({ userName: 'Новое имя' });
+    store.flush();
+    assert.equal(JSON.parse(clean.getItem('hf:v1')).settings.userName, 'Новое имя');
+    assert.equal(JSON.parse(clean.getItem('arkad:v1')).settings.userName, 'Из старого');
+  } finally { globalThis.localStorage = real; store.reload(); store.reset(); }
+});
+
+test('если есть и новый, и старый ключ — берётся новый (hf:v1)', () => {
+  const clean = (() => { const d = {}; return { getItem: (k) => d[k] ?? null, setItem: (k, v) => { d[k] = String(v); } }; })();
+  const real = globalThis.localStorage;
+  globalThis.localStorage = clean;
+  try {
+    clean.setItem('arkad:v1', JSON.stringify({ v: 1, settings: { userName: 'Старое' } }));
+    clean.setItem('hf:v1', JSON.stringify({ v: 1, settings: { userName: 'Новое' } }));
+    store.reload();
+    assert.equal(store.get().settings.userName, 'Новое');
+  } finally { globalThis.localStorage = real; store.reload(); store.reset(); }
+});

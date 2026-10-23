@@ -82,7 +82,7 @@ const pick = (mode) => (!MODE.PRO_ON ? '<!-- Pro выключен (js/mode.js, P
       try {
         if (/[?&]mode=/.test(location.search)) return;
         var KEY = ${JSON.stringify(MODE.KEY)}, stored = localStorage.getItem(KEY), st = null;
-        try { st = JSON.parse(localStorage.getItem('arkad:v1')); } catch (e) {}
+        try { st = JSON.parse(localStorage.getItem('hf:v1') || localStorage.getItem('arkad:v1')); } catch (e) {}
         var want = (${MODE.decide.toString()})(stored, st, ${JSON.stringify(mode)});
         if (want !== stored) localStorage.setItem(KEY, want);
         if (want !== ${JSON.stringify(mode)}) location.replace(${JSON.stringify(PAGES)}[want] + location.search + location.hash);

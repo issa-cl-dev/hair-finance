@@ -8,30 +8,38 @@
   'use strict';
 
   const { uid, round2, today, sum } = FT.u;
-  const KEY = 'arkad:v1';
+  const KEY = 'hf:v1';
+  /* Прежние имена (до переименования в Hair Finance): данные читаем оттуда и один раз копируем под новое имя, ничего не удаляя. */
+  const LEGACY_KEY = 'arkad:v1';
 
   /* ---------- адаптер хранения ----------
      Сегодня: localStorage на устройстве.
      Завтра (заглушка): FT.storage = CloudStorage Telegram / свой сервер —
      достаточно подменить read()/write() до загрузки store.js или после, вызвав FT.store.reload(). */
   const memory = {};
-  /** Сообщаем экрану о смене состояния записи: arkad:storage-full — запись не удалась (квота, приватный режим), arkad:storage-ok — снова удалась. */
+  /** Сообщаем экрану о смене состояния записи: hf:storage-full — запись не удалась (квота, приватный режим), hf:storage-ok — снова удалась. */
   const emit = (name) => { try { if (window.dispatchEvent && typeof CustomEvent === 'function') window.dispatchEvent(new CustomEvent(name)); } catch (e) { /* без событий обойдёмся */ } };
   const storage = FT.storage = FT.storage || {
     name: 'localStorage',
     persistent: true,
     read() {
-      try { return localStorage.getItem(KEY); } catch (e) { this.persistent = false; return memory[KEY] || null; }
+      try {
+        const cur = localStorage.getItem(KEY);
+        if (cur != null) return cur;
+        const old = localStorage.getItem(LEGACY_KEY);     // первый запуск после переименования: переносим копией, старую запись не трогаем
+        if (old != null) { try { localStorage.setItem(KEY, old); } catch (e) { /* места нет — читаем из старой */ } }
+        return old;
+      } catch (e) { this.persistent = false; return memory[KEY] || null; }
     },
     write(str) {
       try {
         localStorage.setItem(KEY, str);
-        if (!this.persistent) { this.persistent = true; emit('arkad:storage-ok'); }
+        if (!this.persistent) { this.persistent = true; emit('hf:storage-ok'); }
       } catch (e) {
         const was = this.persistent;
         this.persistent = false;
         memory[KEY] = str;
-        if (was) emit('arkad:storage-full');   // один раз при переходе, а не на каждое сохранение
+        if (was) emit('hf:storage-full');   // один раз при переходе, а не на каждое сохранение
       }
     },
   };
@@ -41,11 +49,11 @@
      Поэтому после каждого сохранения кладём такую же копию в IndexedDB; если при запуске localStorage пуст,
      а копия там есть — возвращаем данные. Чужие данные не трогаем: восстанавливаем только в совсем пустое приложение. */
   const mirror = {
-    DB: 'arkad', STORE: 'kv',
-    open() {
+    DB: 'hairfinance', LEGACY_DB: 'arkad', STORE: 'kv',
+    open(name = this.DB) {
       return new Promise((resolve, reject) => {
         if (typeof indexedDB === 'undefined') { reject(new Error('no idb')); return; }
-        const req = indexedDB.open(this.DB, 1);
+        const req = indexedDB.open(name, 1);
         req.onupgradeneeded = () => req.result.createObjectStore(this.STORE);
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
@@ -58,12 +66,17 @@
         tx.oncomplete = tx.onerror = tx.onabort = () => db.close();
       }).catch(() => { /* IndexedDB недоступна (приватный режим) — обойдёмся localStorage */ });
     },
-    get() {
-      return this.open().then((db) => new Promise((resolve) => {
-        const req = db.transaction(this.STORE).objectStore(this.STORE).get(KEY);
+    read(name, key) {
+      return this.open(name).then((db) => new Promise((resolve) => {
+        if (!db.objectStoreNames.contains(this.STORE)) { db.close(); resolve(null); return; }
+        const req = db.transaction(this.STORE).objectStore(this.STORE).get(key);
         req.onsuccess = () => { db.close(); resolve(typeof req.result === 'string' ? req.result : null); };
         req.onerror = () => { db.close(); resolve(null); };
       })).catch(() => null);
+    },
+    /** Копия под новым именем; нет её — копия под прежним (до переименования). */
+    get() {
+      return this.read(this.DB, KEY).then((str) => str || this.read(this.LEGACY_DB, LEGACY_KEY));
     },
   };
   /** Просим браузер не удалять данные сайта при нехватке места (Safari/Chrome сами решают, но с просьбой шансов больше). */
@@ -355,7 +368,7 @@
         state = back;
         storage.write(str);
         notify({ reload: true });
-        emit('arkad:restored');
+        emit('hf:restored');
       } catch (e) { /* копия повреждена — остаёмся с пустым приложением */ }
     });
   }

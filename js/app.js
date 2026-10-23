@@ -199,7 +199,7 @@
     let html = '';
     const iosTab = /iP(hone|ad|od)/.test(navigator.userAgent) && !navigator.standalone && !(window.matchMedia && matchMedia('(display-mode: standalone)').matches) && !FT.tg.active;
     let a2hsHidden = false;
-    try { a2hsHidden = localStorage.getItem('arkad:a2hs') === '1'; } catch (e) { /* без хранилища — просто покажем */ }
+    try { a2hsHidden = localStorage.getItem('hf:a2hs') === '1' || localStorage.getItem('arkad:a2hs') === '1'; } catch (e) { /* без хранилища — просто покажем */ }
     if (!store.persistent()) {
       html = noticeHtml('Данные не сохраняются.', 'Браузер не даёт записывать на устройство: после закрытия приложения они пропадут. Сохраните копию.', [['set-export', 'Сохранить копию', 'btn--ink']]);
     } else {
@@ -216,12 +216,12 @@
     if (noticeEl.innerHTML !== html) noticeEl.innerHTML = html;
     noticeEl.hidden = !html;
   };
-  ui.on('a2hs-hide', () => { try { localStorage.setItem('arkad:a2hs', '1'); } catch (e) { /* не вышло — покажем снова */ } syncNotice(); });
-  window.addEventListener('arkad:restored', () => ui.toast('Данные вернули из резервной копии на устройстве.', { ms: 7000 }));
+  ui.on('a2hs-hide', () => { try { localStorage.setItem('hf:a2hs', '1'); } catch (e) { /* не вышло — покажем снова */ } syncNotice(); });
+  window.addEventListener('hf:restored', () => ui.toast('Данные вернули из резервной копии на устройстве.', { ms: 7000 }));
   ui.on('backup-later', () => { nudgeActive = false; syncNotice(); });
-  document.addEventListener('arkad:backup-saved', () => { nudgeActive = false; syncNotice(); });
-  window.addEventListener('arkad:storage-full', syncNotice);
-  window.addEventListener('arkad:storage-ok', syncNotice);
+  document.addEventListener('hf:backup-saved', () => { nudgeActive = false; syncNotice(); });
+  window.addEventListener('hf:storage-full', syncNotice);
+  window.addEventListener('hf:storage-ok', syncNotice);
 
   /* переход между разделами: старый экран мягко уходит (0.15 с), таблетка навигации едет,
      новый появляется каскадом. Только opacity/transform — не нагружает телефон. */
@@ -284,7 +284,7 @@
     switching = true;
     const sw = $('#mode-switch');
     const ids = FT.mode.LIST.map((m) => m.id);
-    try { sessionStorage.setItem('arkad:keep', '1'); } catch (e) { /* ничего */ }
+    try { sessionStorage.setItem('hf:keep', '1'); } catch (e) { /* ничего */ }
     sw.classList.remove('to-left', 'to-right');
     sw.classList.add(ids.indexOf(to) > ids.indexOf(FT.mode.id()) ? 'to-right' : 'to-left');
     sw.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === to)));
@@ -387,7 +387,7 @@
   window.addEventListener('orientationchange', relayout);
   window.addEventListener('resize', relayout);
   document.addEventListener('visibilitychange', syncKbd);
-  document.addEventListener('arkad:sheet-closed', () => setTimeout(syncKbd, 0));
+  document.addEventListener('hf:sheet-closed', () => setTimeout(syncKbd, 0));
   /* На iPhone у цифровой клавиатуры нет «Готово», а тап по пустому месту сам фокус не снимает — значение «висит»
      в поле и не сохраняется. Снимаем фокус вручную: тап вне поля = «закончил ввод». pointerup не приходит
      при прокрутке, так что прокручивать страницу с открытой клавиатурой по-прежнему можно. */
@@ -432,7 +432,7 @@
     // приложение всегда открывается на Главной (адрес прошлого раздела остаётся в истории браузера/Telegram и «залипал»);
     // исключение — только что переключили версию Mini ⇄ Pro: тогда остаёмся на том же разделе. Хэш запуска Telegram уже прочитан.
     let keepRoute = false;
-    try { keepRoute = sessionStorage.getItem('arkad:keep') === '1'; sessionStorage.removeItem('arkad:keep'); } catch (e) { /* без sessionStorage — Главная */ }
+    try { keepRoute = sessionStorage.getItem('hf:keep') === '1'; sessionStorage.removeItem('hf:keep'); } catch (e) { /* без sessionStorage — Главная */ }
     if (!keepRoute && routeFromHash() !== 'home') { try { history.replaceState(null, '', `${location.pathname}${location.search}#/home`); } catch (e) { location.hash = '#/home'; } }
     FT.theme.apply();
     buildChrome();

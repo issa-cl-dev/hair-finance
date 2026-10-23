@@ -365,7 +365,7 @@
         if (FT.app && FT.app.syncBack) FT.app.syncBack();
         if (returnFocus && returnFocus.focus && document.contains(returnFocus)) returnFocus.focus({ preventScroll: true });
         const c = cur; cur = null;
-        document.dispatchEvent(new CustomEvent('arkad:sheet-closed'));
+        document.dispatchEvent(new CustomEvent('hf:sheet-closed'));
         if (c && c.onClose) c.onClose();
       }, 380);
     },

@@ -39,7 +39,7 @@ const rng = (seed) => { let a = seed | 0; const r = () => { a = (a + 0x6d2b79f5)
 /* ---------- приложение в iframe: запись выключена ---------- */
 const backup = {};
 for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); backup[k] = localStorage.getItem(k); }
-localStorage.removeItem('arkad:charts');   // вид «график/колесо» — по умолчанию (графики); вернётся при восстановлении
+localStorage.removeItem('hf:charts');   // вид «график/колесо» — по умолчанию (графики); вернётся при восстановлении
 window.addEventListener('pagehide', () => Object.keys(backup).forEach((k) => localStorage.setItem(k, backup[k])));
 /* версия: ?mode=minimum — Mini, иначе Pro (в собранной папке Pro — pro.html); ?mode= отключает переадресацию между версиями */
 const MODE = new URLSearchParams(location.search).get('mode') === 'minimum' ? 'minimum' : 'pro';

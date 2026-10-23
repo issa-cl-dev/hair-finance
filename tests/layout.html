@@ -51,7 +51,7 @@ const near = (a, b, tol = 1.5) => Math.abs(a - b) <= tol;
 /* ---------- окружение: iframe с приложением, запись отключена ---------- */
 const backup = {};
 for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); backup[k] = localStorage.getItem(k); }
-localStorage.removeItem('arkad:charts');   // вид «график/колесо» — по умолчанию (графики); вернётся при восстановлении
+localStorage.removeItem('hf:charts');   // вид «график/колесо» — по умолчанию (графики); вернётся при восстановлении
 const restore = () => { Object.keys(backup).forEach((k) => localStorage.setItem(k, backup[k])); };
 window.addEventListener('pagehide', restore);
 
@@ -390,7 +390,7 @@ const voidBelow = (el) => {
         app.fr.remove();
       }
       // нажатие: другая версия открывается на том же разделе; выбор запоминается
-      const had = localStorage.getItem('arkad:mode');
+      const had = localStorage.getItem('hf:mode');
       const app = await boot(390, 844);
       await go(app, 'load');
       app.doc.querySelector(`#mode-switch [data-mode="${other}"]`).click();
@@ -399,8 +399,8 @@ const voidBelow = (el) => {
       for (let i = 0; i < 60 && !(win2.FT && win2.FT.app); i++) await sleep(50);
       await sleep(300);
       log(`нажатие «${other === 'pro' ? 'Pro' : 'Mini'}»: открылась другая версия на том же разделе («Нагрузка»)`, win2.FT.mode.id() === other && win2.FT.app.route() === 'load', `${win2.FT.mode.id()} · ${win2.FT.app.route()}`);
-      log('выбор версии запомнен', localStorage.getItem('arkad:mode') === other);
-      if (had == null) localStorage.removeItem('arkad:mode'); else localStorage.setItem('arkad:mode', had);
+      log('выбор версии запомнен', localStorage.getItem('hf:mode') === other);
+      if (had == null) localStorage.removeItem('hf:mode'); else localStorage.setItem('hf:mode', had);
       app.fr.remove();
     }
 

@@ -18,7 +18,7 @@
   const tg = { active: false, app: null, user: null, platform: 'web' };
 
   // после перехода в другую версию (index.html ⇄ pro.html) параметров запуска в адресе уже нет — помним, что мы в Telegram
-  const SESSION = 'arkad:tg';
+  const SESSION = 'hf:tg';
   const remembered = () => { try { return sessionStorage.getItem(SESSION) === '1'; } catch (e) { return false; } };
   const hinted = () => /tgWebApp/i.test(location.hash + location.search)
     || typeof window.TelegramWebviewProxy !== 'undefined'
