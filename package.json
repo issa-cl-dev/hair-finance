@@ -1,0 +1,13 @@
+{
+  "name": "arkad",
+  "private": true,
+  "description": "Arkad — спокойные финансы. Приложение — без сборки (index.html); пакеты нужны только серверной функции копии (netlify/functions).",
+  "scripts": {
+    "test": "node --test tests/logic.test.js tests/bugs.test.js tests/backup-server.test.mjs",
+    "build": "node make-deploy.js",
+    "deploy": "node make-deploy.js && npx --yes netlify-cli@latest deploy --prod"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.4"
+  }
+}

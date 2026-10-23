@@ -1,0 +1,323 @@
+/* ==========================================================================
+   Arkad — design tokens
+   Светлая тема по умолчанию, тёмная — через [data-theme="dark"].
+   Все цвета/радиусы/тени живут здесь: меняешь токен — меняется весь интерфейс.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  --font: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* поверхности */
+  --bg: #e4e4e8;
+  --card: linear-gradient(180deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .6));
+  --card-solid: #f4f4f6;
+  --card-border: rgba(255, 255, 255, .8);
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, .95) inset, 0 14px 34px -18px rgba(26, 28, 44, .32), 0 2px 6px -3px rgba(26, 28, 44, .08);
+  --well: rgba(255, 255, 255, .6);
+  --well-strong: rgba(255, 255, 255, .86);
+  --well-dim: rgba(19, 19, 22, .045);
+  --line: rgba(19, 19, 22, .09);
+  --overlay: rgba(18, 18, 24, .38);
+
+  /* кнопки без рамок: матовая заливка + тонкая линия-«волосок» + мягкая тень */
+  --btn-fill: rgba(19, 19, 22, .055);
+  --btn-fill-hover: rgba(19, 19, 22, .09);
+  --btn-hair: rgba(19, 19, 22, .11);
+  --btn-shadow: 0 1px 2px rgba(19, 19, 22, .05);
+  --ring: rgba(110, 190, 145, .42);
+
+  /* текст */
+  --text: #131316;
+  --text-2: #55565e;
+  --text-3: #6b6c75;
+  --ink: #131316;
+  --on-ink: #ffffff;
+
+  /* акцент: мягкий мятный (вместо неонового лайма) — для «положительных» кнопок, меток и плавающего «+» */
+  --accent: #cdebd8;
+  --accent-strong: #8fd1a8;
+  --on-accent: #0c3b22;
+
+  /* статусы: заливка для меток/полос + отдельный тёмный тон для текста */
+  --pos: #0a7a2c;
+  --pos-fill: #34ab55;
+  --pos-bg: rgba(52, 171, 85, .15);
+  --neg: #bf2f49;
+  --neg-fill: #e2536c;
+  --neg-bg: rgba(226, 83, 108, .14);
+  --warn: #a95508;
+  --warn-fill: #ee8c33;
+  --warn-bg: rgba(238, 140, 51, .17);
+  --slate: #54698f;
+  --slate-bg: rgba(84, 105, 143, .14);
+
+  /* точечный LED-шрифт */
+  --dm-ghost: rgba(19, 19, 22, .085);
+
+  /* градиентные плитки (аврора) */
+  --aurora-a: #f1e27d;
+  --aurora-b: #9fb2d6;
+  --aurora-c: #f2b9c4;
+  --tone-save:
+    radial-gradient(90% 75% at 12% 0%, #f8d890 0%, rgba(248, 216, 144, 0) 72%),
+    radial-gradient(110% 90% at 92% 105%, #82cd76 0%, rgba(130, 205, 118, 0) 70%),
+    linear-gradient(180deg, #efde9f, #b4dc93);
+  --tone-debt:
+    radial-gradient(90% 80% at 100% 0%, #f7b5c1 0%, rgba(247, 181, 193, 0) 72%),
+    radial-gradient(100% 85% at 0% 105%, #f8c698 0%, rgba(248, 198, 152, 0) 72%),
+    linear-gradient(180deg, #f5d6cf, #f2cfb4);
+  --tone-balance:
+    radial-gradient(75% 95% at 100% 0%, #93a8d1 0%, rgba(147, 168, 209, 0) 68%),
+    radial-gradient(70% 80% at 0% 100%, rgba(150, 215, 175, .38) 0%, rgba(150, 215, 175, 0) 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, .86), rgba(255, 255, 255, .62));
+  --tone-calm-a: #f2b9c4;
+  --tone-calm-b: #f8c698;
+  --tone-calm-c: #fbe58f;
+
+  /* радиусы */
+  --r-xl: 34px;
+  --r-lg: 26px;
+  --r-md: 18px;
+  --r-sm: 12px;
+
+  /* ритм */
+  --gap: 20px;
+  --pad: 26px;
+  --gutter: 28px;
+
+  /* безопасные зоны (телефон / Telegram) — переопределяются в telegram.js */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  /* высота нижней панели: 8 + 50 + низ (зона полоски «Домой» или 8 px) + кромка — от неё считаются «+» и низ страницы */
+  --tabbar-h: max(67px, calc(var(--safe-bottom) + 53px));
+
+  /* движение */
+  --ease: cubic-bezier(.22, .8, .24, 1);
+  --ease-spring: cubic-bezier(.34, 1.4, .5, 1);
+  /* Pro: фирменный градиент (переключатель, рамка, активный раздел) */
+  --pro-grad: linear-gradient(135deg, #6d7dff 0%, #8b6cff 55%, #b46cff 100%);
+  --pro-glow: rgba(120, 110, 255, .55);
+  /* колесо: мягкая палитра долей (различимы и без цвета — в легенде подпись и процент) */
+  --d1: #7f8cf5;
+  --d2: #f0a46b;
+  --d3: #54bf9e;
+  --d4: #b98cf0;
+  --d5: #62b6e8;
+  --d6: #ee8aa8;
+  --d-rest: #b6b9c6;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* фон — фирменный цвет аватарки #2B3246; поверхности (окна, нижняя панель) чуть светлее */
+  --bg: #2b3246;
+  --card: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .05));
+  --card-solid: #353d55;
+  --card-border: rgba(255, 255, 255, .09);
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, .07) inset, 0 16px 36px -20px rgba(8, 11, 22, .7);
+  --well: rgba(255, 255, 255, .07);
+  --well-strong: rgba(255, 255, 255, .12);
+  --well-dim: rgba(255, 255, 255, .05);
+  --line: rgba(255, 255, 255, .1);
+  --overlay: rgba(10, 13, 24, .6);
+
+  --btn-fill: rgba(255, 255, 255, .08);
+  --btn-fill-hover: rgba(255, 255, 255, .13);
+  --btn-hair: rgba(255, 255, 255, .11);
+  --btn-shadow: none;
+  --ring: rgba(143, 217, 173, .3);
+
+  --text: #f3f3f6;
+  --text-2: #b0b1ba;
+  --text-3: #8a8b95;
+  --ink: #f3f3f6;
+  --on-ink: #131316;
+
+  --pos: #5fd484;
+  --pos-fill: #46bf6b;
+  --pos-bg: rgba(70, 191, 107, .17);
+  --neg: #ff8196;
+  --neg-fill: #ee647c;
+  --neg-bg: rgba(238, 100, 124, .18);
+  --warn: #ffab5e;
+  --warn-fill: #f2994a;
+  --warn-bg: rgba(242, 153, 74, .18);
+  --slate: #9fb4dd;
+  --slate-bg: rgba(159, 180, 221, .16);
+
+  --dm-ghost: rgba(255, 255, 255, .09);
+
+  --accent: #8fd9ad;
+  --accent-strong: #6cc795;
+  --on-accent: #0d2a1b;
+
+  --aurora-a: #3b4a78;
+  --aurora-b: #34406b;
+  --aurora-c: #4a4070;
+  --tone-save:
+    radial-gradient(90% 75% at 12% 0%, #6a6340 0%, rgba(106, 99, 64, 0) 72%),
+    radial-gradient(110% 90% at 92% 105%, #2f7d5c 0%, rgba(47, 125, 92, 0) 70%),
+    linear-gradient(180deg, #34493f, #27493d);
+  --tone-debt:
+    radial-gradient(90% 80% at 100% 0%, #7a2f46 0%, rgba(122, 47, 70, 0) 72%),
+    radial-gradient(100% 85% at 0% 105%, #7a4a22 0%, rgba(122, 74, 34, 0) 72%),
+    linear-gradient(180deg, #3a2328, #3b2a20);
+  --tone-balance:
+    radial-gradient(75% 95% at 100% 0%, #324a82 0%, rgba(50, 74, 130, 0) 68%),
+    radial-gradient(70% 80% at 0% 100%, rgba(143, 217, 173, .16) 0%, rgba(143, 217, 173, 0) 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .04));
+  --tone-calm-a: #7a2f46;
+  --tone-calm-b: #7a4a22;
+  --tone-calm-c: #6b5a24;
+  --d1: #9aa5ff;
+  --d2: #f5b685;
+  --d3: #6fd3b2;
+  --d4: #c9a3ff;
+  --d5: #7ec8f2;
+  --d6: #f5a0ba;
+  --d-rest: #7d8296;
+}
+
+/* ==========================================================================
+   Mini — «матовое стекло» (по образцу макета Payno): холодный светло-серый фон с мягким сине-серым «облаком» сверху,
+   плашки без теней — полупрозрачные, с лёгким зерном и дымкой в углу, будто стекло чуть запотело; тонкая белая кромка.
+   Фон неподвижный, поэтому настоящий blur не нужен: размытие гладкого градиента выглядит так же, а телефону ничего не стоит.
+   Главный цвет — графитово-синий (#3e4b6a), статусы — приглушённые зелёный и розовый.
+   Шрифт: на iPhone/Mac — системный SF Pro (как в макете), на остальных — Onest из проекта.
+   Селекторы с :not([data-theme="dark"]) / [data-theme="dark"] — чтобы светлые значения Mini не перебивали тёмную тему.
+   ========================================================================== */
+:root[data-mode="minimum"] {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Onest", system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  /* зерно «запотевшего» стекла: шум рисуется самим браузером из этого описания, ничего не скачивается */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain-op: .1;
+  --r-xl: 30px;
+  --r-lg: 22px;
+}
+:root[data-mode="minimum"]:not([data-theme="dark"]) {
+  /* светлая чуть темнее (2026-10-20): фон — холодный «туман», облако сдвинуто влево-вверх и гуще, второе — справа */
+  --bg: #dde1e8;
+  --grain-op: .13;
+  --backdrop:
+    radial-gradient(80% 50% at 28% -12%, rgba(64, 84, 128, .72) 0%, rgba(64, 84, 128, 0) 72%),
+    radial-gradient(45% 38% at 100% 22%, rgba(120, 140, 182, .5) 0%, rgba(120, 140, 182, 0) 70%),
+    radial-gradient(60% 45% at 0% 100%, rgba(150, 166, 196, .5) 0%, rgba(150, 166, 196, 0) 70%),
+    linear-gradient(170deg, #d4d9e2 0%, #dfe2e9 50%, #d9dde5 100%);
+  --glass: rgba(255, 255, 255, .42);
+  /* «зеркальное» матовое стекло: косой блик сверху-слева (как отражение окна), мягкая дымка, внизу плотнее */
+  --card:
+    linear-gradient(128deg, rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, .16) 26%, rgba(255, 255, 255, 0) 42%, rgba(255, 255, 255, 0) 78%, rgba(255, 255, 255, .18) 100%),
+    radial-gradient(120% 80% at 0% 0%, rgba(255, 255, 255, .35) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, rgba(246, 248, 251, .62), rgba(240, 243, 247, .46));
+  --card-solid: #eef1f5;
+  --card-border: rgba(255, 255, 255, .85);
+  /* кромка: светлая линия сверху и тонкая «грань» снизу — без теней */
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(255, 255, 255, .35);
+  --well: rgba(255, 255, 255, .5);
+  --well-strong: rgba(255, 255, 255, .72);
+  --well-dim: rgba(255, 255, 255, .42);
+  --line: rgba(46, 58, 85, .1);
+  --overlay: rgba(36, 44, 64, .32);
+
+  --btn-fill: rgba(255, 255, 255, .55);
+  --btn-fill-hover: rgba(255, 255, 255, .8);
+  --btn-hair: rgba(255, 255, 255, .85);
+  --btn-shadow: none;
+  --ring: rgba(78, 98, 140, .3);
+
+  --text: #1c2231;
+  --text-2: #5d6476;
+  --text-3: #6c7385;
+  --ink: #3e4b6a;
+  --on-ink: #ffffff;
+
+  --accent: #dfe5f0;
+  --accent-strong: #8b9cc0;
+  --on-accent: #2e3a55;
+
+  --pos: #2f7d4a;
+  --pos-fill: #5bb07c;
+  --pos-bg: rgba(91, 176, 124, .16);
+  --neg: #b0405a;
+  --neg-fill: #e07a8f;
+  --neg-bg: rgba(224, 122, 143, .16);
+  --slate: #4e5f84;
+  --slate-bg: rgba(78, 95, 132, .1);
+
+  --dm-ghost: rgba(46, 58, 85, .08);
+  --tone-balance: var(--card);
+  --tone-save: var(--card);
+  --tone-debt: var(--card);
+  --tone-calm-a: rgba(150, 168, 200, .35);
+  --tone-calm-b: rgba(190, 200, 220, .3);
+  --tone-calm-c: rgba(120, 140, 180, .25);
+
+  --d1: #4f6290;
+  --d2: #d99a72;
+  --d3: #6fae93;
+  --d4: #9a8cc4;
+  --d5: #7fa7cf;
+  --d6: #d48ca2;
+  --d-rest: #b3bac8;
+}
+:root[data-mode="minimum"][data-theme="dark"] {
+  /* графит: тот же приём, что у светлой — «облако» сверху, матовое стекло, без теней; только ночью */
+  --bg: #23262c;
+  --grain-op: .12;
+  --backdrop:
+    radial-gradient(70% 42% at 52% -8%, rgba(104, 118, 146, .5) 0%, rgba(104, 118, 146, 0) 72%),
+    radial-gradient(40% 30% at 92% 4%, rgba(90, 98, 114, .55) 0%, rgba(90, 98, 114, 0) 70%),
+    radial-gradient(55% 40% at 0% 100%, rgba(74, 82, 98, .5) 0%, rgba(74, 82, 98, 0) 70%),
+    linear-gradient(180deg, #2a2d34 0%, #24272d 55%, #212329 100%);
+  --card:
+    radial-gradient(120% 80% at 0% 0%, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .04));
+  --card-solid: #2e3138;
+  --card-border: rgba(255, 255, 255, .1);
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+  --well: rgba(255, 255, 255, .06);
+  --well-strong: rgba(255, 255, 255, .1);
+  --well-dim: rgba(255, 255, 255, .04);
+  --line: rgba(255, 255, 255, .09);
+  --overlay: rgba(12, 14, 18, .55);
+
+  --btn-fill: rgba(255, 255, 255, .07);
+  --btn-fill-hover: rgba(255, 255, 255, .12);
+  --btn-hair: rgba(255, 255, 255, .1);
+  --btn-shadow: none;
+  --ring: rgba(150, 166, 200, .3);
+
+  --text: #eef0f4;
+  --text-2: #aeb3bf;
+  --text-3: #959baa;
+  --ink: #5d6d93;
+  --on-ink: #ffffff;
+
+  --accent: #3b4357;
+  --accent-strong: #8b9cc0;
+  --on-accent: #dfe5f2;
+
+  --slate: #a9b8d6;
+  --slate-bg: rgba(169, 184, 214, .14);
+  --dm-ghost: rgba(255, 255, 255, .08);
+
+  --tone-balance: var(--card);
+  --tone-save: var(--card);
+  --tone-debt: var(--card);
+  --tone-calm-a: rgba(104, 118, 146, .3);
+  --tone-calm-b: rgba(90, 98, 114, .3);
+  --tone-calm-c: rgba(74, 82, 98, .3);
+
+  --d1: #8d9fcc;
+  --d2: #e0aa86;
+  --d3: #7cc0a3;
+  --d4: #b0a3dc;
+  --d5: #8fb8de;
+  --d6: #e0a0b4;
+  --d-rest: #6c7282;
+}

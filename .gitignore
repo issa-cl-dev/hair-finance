@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+
+# Собирается командой: node make-deploy.js
+deploy/
+
+# Результаты прогонов: node tests/simulate.js
+tests/report/
+
+# Секреты (токен бота и т.п.) — никогда не в git
+.env
+*.env
+
+# Пакеты серверной функции (ставятся командой: npm install)
+node_modules/
+.netlify/

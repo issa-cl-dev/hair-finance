@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" id="meta-viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e4e4e8">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Arkad">
+  <!-- Без этих строк iPhone (до iOS 26) открывает значок «На экран Домой» как закладку Safari — с адресной строкой снизу -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="description" content="Arkad — спокойные финансы: баланс, долги, обязательства, накопления по правилу Аркада и план выхода.">
+  <title>Arkad — спокойные финансы</title>
+
+  <!-- Шрифт Onest лежит в папке fonts/ — наружу за ним никто не ходит -->
+  <link rel="preload" href="fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/views.css">
+
+  <script>
+    /* до первой отрисовки: 1) тема — чтобы не было вспышки; 2) режим «до краёв» (viewport-fit=cover)
+       включаем только внутри Telegram и у установленного приложения: в обычной вкладке Safari он
+       заставляет нижнюю панель «прыгать» вместе с панелью браузера */
+    (function () {
+      try {
+        var tg = /tgWebApp/i.test(location.hash + location.search) || typeof window.TelegramWebviewProxy !== 'undefined';
+        var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+        if (tg || standalone) document.getElementById('meta-viewport').setAttribute('content', 'width=device-width, initial-scale=1, viewport-fit=cover');
+      } catch (e) {}
+      try {
+        var s = JSON.parse(localStorage.getItem('arkad:v1') || '{}').settings || {};
+        var dark = s.theme === 'dark' || ((!s.theme || s.theme === 'auto') && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch (e) {}
+    })();
+  </script>
+  <script>
+    /* Если приложение не запустилось (старый телефон, битый кэш, неожиданная ошибка) — не оставляем пустой экран:
+       через 5 секунд показываем спокойное сообщение с причиной и кнопками. Данные при этом не трогаются. */
+    (function () {
+      var last = '';
+      window.addEventListener('error', function (e) { last = String((e && e.message) || 'ошибка загрузки') + (e && e.filename ? ' · ' + String(e.filename).split('/').pop() + ':' + e.lineno : ''); });
+      window.addEventListener('unhandledrejection', function (e) { last = String((e && e.reason) || 'ошибка'); });
+      setTimeout(function () {
+        var v = document.getElementById('view');
+        if (window.FT && FT.app && v && v.firstElementChild) return;
+        var box = document.createElement('div');
+        box.id = 'app-fail';
+        box.setAttribute('role', 'alert');
+        box.style.cssText = 'position:fixed;left:16px;right:16px;top:50%;transform:translateY(-50%);z-index:9999;max-width:420px;margin:0 auto;padding:22px;border-radius:22px;background:#fff;color:#131316;font:15px/1.45 system-ui,-apple-system,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.25)';
+        box.innerHTML = '<b style="font-size:17px">Arkad не запустился</b><p style="margin:10px 0 14px;color:#55565e">Ваши данные на месте — они хранятся на этом устройстве. Нажмите «Обновить»; если не помогло — «Сбросить вид» (откроет версию Mini заново) и закройте приложение целиком.</p>'
+          + '<p style="margin:0 0 16px;font-size:12px;color:#6b6c75;word-break:break-word">Причина: ' + (last || 'не определена') + '</p>'
+          + '<div style="display:flex;gap:10px"><button id="app-fail-r" style="flex:1;min-height:46px;border:0;border-radius:14px;background:#131316;color:#fff;font:inherit">Обновить</button><button id="app-fail-m" style="flex:1;min-height:46px;border:0;border-radius:14px;background:#ececf0;color:#131316;font:inherit">Сбросить вид</button></div>';
+        document.body.appendChild(box);
+        document.getElementById('app-fail-r').onclick = function () { location.reload(); };
+        document.getElementById('app-fail-m').onclick = function () { try { localStorage.removeItem('arkad:mode'); } catch (e) {} location.replace('index.html'); };
+      }, 5000);
+    })();
+  </script>
+</head>
+<body>
+  <!-- общая сетка для точечных цифр -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <pattern id="dm-grid" width="10" height="10" patternUnits="userSpaceOnUse">
+        <circle cx="5" cy="5" r="2.1" style="fill:var(--dm-ghost)"/>
+      </pattern>
+    </defs>
+  </svg>
+
+  <div class="aurora" aria-hidden="true"><i></i></div>
+
+  <!-- Прокручивается не вся страница, а этот контейнер: у документа нет прокрутки, поэтому нижняя панель
+       не «подпрыгивает» вместе с панелями браузера при смене разделов -->
+  <div class="scroller" id="scroller" tabindex="-1">
+  <div class="app" id="app">
+    <header class="topbar">
+      <a class="brand" href="#/home" aria-label="Arkad — на главную">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 20 14" fill="currentColor"><rect x="1" y="6" width="2.6" height="8" rx="1.3"/><rect x="6" y="2" width="2.6" height="12" rx="1.3"/><rect x="11" y="4" width="2.6" height="10" rx="1.3"/><rect x="16" y="0" width="2.6" height="14" rx="1.3"/></svg>
+        </span>
+        <span class="brand__word">arkad</span>
+      </a>
+      <div class="segmented mode-switch" id="mode-switch" role="group" aria-label="Версия приложения"></div>
+      <nav class="nav" id="nav" aria-label="Разделы"></nav>
+      <div class="topbar__actions">
+        <button class="icon-btn" id="btn-eye" data-action="toggle-hide" aria-label="Скрыть суммы" aria-pressed="false"></button>
+        <button class="icon-btn" id="btn-theme" data-action="toggle-theme" aria-label="Сменить тему"></button>
+        <a class="icon-btn" href="#/settings" aria-label="Настройки" id="btn-settings"></a>
+        <button class="btn btn--lime btn--add" data-action="open-add" id="btn-add"></button>
+      </div>
+    </header>
+
+    <div class="notice" id="notice" role="status" hidden></div>
+    <main class="view" id="view" tabindex="-1" aria-live="off"></main>
+    <noscript><p style="padding:24px">Для работы Arkad нужен включённый JavaScript.</p></noscript>
+  </div>
+  </div>
+
+  <nav class="tabbar" id="tabbar" aria-label="Разделы"></nav>
+  <button class="fab" data-action="open-add" aria-label="Добавить операцию" id="fab"></button>
+
+  <dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+    <div class="sheet__scrim" data-sheet-close tabindex="-1" autofocus></div>
+    <div class="sheet__panel" tabindex="-1">
+      <div class="sheet__grab" aria-hidden="true"></div>
+      <div class="sheet__head">
+        <h2 class="sheet__title" id="sheet-title" tabindex="-1"></h2>
+        <button class="icon-btn icon-btn--sm" data-sheet-close aria-label="Закрыть" id="sheet-x"></button>
+      </div>
+      <div class="sheet__body" id="sheet-body"></div>
+      <div class="sheet__foot" id="sheet-foot" hidden></div>
+    </div>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <!-- Обычные скрипты: открывается двойным кликом, сборка не нужна. Порядок важен. -->
+  <script src="js/utils.js"></script>
+  <script src="js/mode.js"></script>
+  <script src="js/version.js"></script>
+  <script src="js/cats.js"></script>
+  <script src="js/selectors.js"></script>
+  <script src="js/plan.js"></script>
+  <script src="js/goals.js"></script>
+  <script src="js/wishes.js"></script>
+  <script src="js/plans.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/dotmatrix.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/telegram.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/forms.js"></script>
+  <script src="js/goalforms.js"></script>
+  <script src="js/wishforms.js"></script>
+  <script src="js/planforms.js"></script>
+  <script src="js/incomeforms.js"></script>
+  <script src="js/demo.js"></script>
+  <script src="js/views/shared.js"></script>
+  <script src="js/views/home.js"></script>
+  <script src="js/views/load.js"></script>
+  <script src="js/views/plan.js"></script>
+  <script src="js/views/wishes.js"></script>
+  <script src="js/views/goals.js"></script>
+  <script src="js/views/plans.js"></script>
+  <script src="js/views/analytics.js"></script>
+  <script src="js/views/notes.js"></script>
+  <script src="js/views/settings.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    /* иконки статичных кнопок шапки */
+    document.getElementById('btn-settings').innerHTML = FT.icon('sliders');
+    document.getElementById('btn-add').innerHTML = FT.icon('plus') + '<span>Добавить</span>';
+    document.getElementById('btn-add').setAttribute('aria-label', 'Добавить операцию');
+    document.getElementById('fab').innerHTML = FT.icon('plus');
+    document.getElementById('sheet-x').innerHTML = FT.icon('x');
+  </script>
+</body>
+</html>

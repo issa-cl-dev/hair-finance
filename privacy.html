@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e4e4e8">
+  <meta name="color-scheme" content="light dark">
+  <title>Политика конфиденциальности — Arkad</title>
+
+  <!--
+  ЗАМЕТКА ДЛЯ ВЛАДЕЛЬЦА (в браузере этот комментарий не виден)
+
+  Поля заполнены 7 октября 2026 года. Текст составлен как шаблон и юристом не проверялся:
+  перед публикацией в App Store / Google Play покажите его юристу, который знает закон о персональных данных вашей страны.
+
+  Текст верен, ПОКА приложение работает как сейчас: без регистрации, без сервера, без аналитики и рекламы,
+  все данные — на устройстве пользователя. Как только вы добавите регистрацию, синхронизацию, аналитику,
+  рекламу или любые внешние сервисы, политику нужно переписать (и, скорее всего, уведомить регулятора,
+  локализовать данные и получать согласия).
+
+  Адрес этой страницы (https://ваш-сайт/privacy.html) укажите в BotFather и в карточках магазинов.
+  -->
+
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <style>
+    .doc { max-width: 760px; margin: 0 auto; }
+    .doc h1 { font-size: clamp(30px, 5vw, 42px); font-weight: 300; letter-spacing: -.035em; line-height: 1.08; }
+    .doc h2 { font-size: 19px; font-weight: 500; letter-spacing: -.015em; margin: 30px 0 8px; }
+    .doc p, .doc li { color: var(--text-2); max-width: 66ch; }
+    .doc p { margin-top: 10px; }
+    .doc p b, .doc li b { color: var(--text); font-weight: 500; }
+    .doc ul { margin-top: 10px; display: grid; gap: 8px; }
+    .doc li { position: relative; padding-left: 22px; }
+    .doc li::before { content: ""; position: absolute; left: 4px; top: .62em; width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); }
+    .doc .lead { font-size: 18px; color: var(--text); margin-top: 16px; max-width: 54ch; }
+    .doc .meta { color: var(--text-3); font-size: 14px; margin-top: 10px; }
+    .doc .card { margin-top: 22px; }
+    .doc .back { margin-bottom: 18px; }
+    .app { padding-bottom: 60px; }
+  </style>
+  <script>
+    (function () {
+      try {
+        var s = JSON.parse(localStorage.getItem('arkad:v1') || '{}').settings || {};
+        var dark = s.theme === 'dark' || ((!s.theme || s.theme === 'auto') && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"><i></i></div>
+
+  <div class="app">
+    <main class="doc">
+      <a class="btn btn--sm back" href="index.html">← Вернуться в приложение</a>
+
+      <h1>Политика конфиденциальности</h1>
+      <p class="meta">Приложение Arkad · действует с 7 октября 2026 года</p>
+
+      <p class="lead">Коротко: Arkad не собирает ваши данные и никому их не передаёт. Всё, что вы записываете — доходы, расходы, долги, цели, хотелки, заметки, — хранится только на вашем устройстве.</p>
+
+      <h2>1. Кто мы</h2>
+      <p>Владелец приложения Arkad — Гераев Исса Джабраилович (далее — «мы»). Связаться с нами можно по адресу <a href="mailto:issabysample@gmail.com">issabysample@gmail.com</a>.</p>
+
+      <h2>2. Какие данные используются</h2>
+      <ul>
+        <li><b>Данные, которые вы вводите сами</b> (суммы, категории, названия долгов, обязательств, целей и хотелок, заметки, настройки). Они сохраняются в памяти браузера или Telegram на вашем устройстве. Мы их не получаем, не видим и не можем восстановить.</li>
+        <li><b>Имя в Telegram.</b> Если приложение открыто внутри Telegram, оно может показать ваше имя в приветствии. Имя обрабатывается на устройстве, не сохраняется и никуда не отправляется.</li>
+      </ul>
+
+      <h2>3. Чего мы не делаем</h2>
+      <ul>
+        <li>Не требуем регистрацию, телефон, почту или пароль.</li>
+        <li>Не используем аналитику, рекламу и отслеживающие cookie.</li>
+        <li>Не подключаем сторонние сервисы, которые получают ваши данные.</li>
+        <li>Не передаём, не продаём и не раскрываем ваши данные третьим лицам, — у нас их нет.</li>
+      </ul>
+
+      <h2>4. Технические данные при загрузке</h2>
+      <p>Файлы приложения отдаёт хостинг Netlify. Как и любой веб-сервер, он может записывать в свои технические журналы адрес запроса, время и IP-адрес устройства. Это происходит на стороне хостинга и подчиняется его правилам. Внутри Telegram на работу приложения также распространяются условия и политика Telegram.</p>
+
+      <h2>5. Хранение и удаление</h2>
+      <ul>
+        <li>Данные остаются на устройстве, пока вы их не удалите.</li>
+        <li>Удалить всё можно в приложении: <b>Настройки → «Удалить все данные»</b>. Также данные стираются, если очистить данные сайта в браузере или данные Telegram.</li>
+        <li>Резервная копия («Сохранить копию» в настройках) — это файл, который создаёте и храните вы сами. Относитесь к нему как к личному документу.</li>
+      </ul>
+
+      <h2>6. Это не финансовая консультация</h2>
+      <p>Arkad — инструмент учёта и обучения. Расчёты, индексы, сравнение методов погашения долгов и подсказки носят справочный характер и не являются инвестиционной, финансовой, налоговой или юридической рекомендацией. Точность результатов зависит от данных, которые вы вводите. Решения о деньгах вы принимаете самостоятельно.</p>
+
+      <h2>7. Возраст</h2>
+      <p>Приложение не предназначено для лиц младше 16 лет.</p>
+
+      <h2>8. Изменения политики</h2>
+      <p>Если приложение начнёт работать иначе (например, появится вход в аккаунт или синхронизация между устройствами), мы обновим эту политику до этих изменений и сообщим об этом в приложении. Актуальная версия всегда доступна по этому адресу.</p>
+
+      <h2>9. Контакты</h2>
+      <p>Вопросы о конфиденциальности: <a href="mailto:issabysample@gmail.com">issabysample@gmail.com</a>.</p>
+
+      <p class="meta" style="margin-top:34px">Arkad использует шрифт Onest (SIL Open Font License 1.1), хранящийся вместе с приложением.</p>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "Arkad — спокойные финансы",
+  "short_name": "Arkad",
+  "description": "Личный финансовый трекер: баланс, долги, обязательства и накопления по правилу Аркада.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e4e4e8",
+  "theme_color": "#e4e4e8",
+  "icons": [
+    { "src": "icons/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "icons/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

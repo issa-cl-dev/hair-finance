@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arkad — нагрузка на интерфейс</title>
+<style>
+  body { font: 14px/1.5 -apple-system, system-ui, sans-serif; margin: 0; padding: 24px; background: #f4f4f6; color: #131316; max-width: 1000px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.hint { color: #5c5c66; margin: 0 0 16px; }
+  #summary { padding: 12px 16px; border-radius: 12px; font-weight: 600; margin-bottom: 16px; background: #e6e6ea; }
+  #summary.ok { background: #d6f2de; color: #12512b; } #summary.bad { background: #fbd9d9; color: #7a1a1a; }
+  pre { white-space: pre-wrap; background: #fff; padding: 12px; border-radius: 10px; font-size: 12.5px; }
+  iframe { position: fixed; left: -20000px; top: 0; border: 0; }
+</style>
+</head>
+<body>
+<h1>Нагрузка на интерфейс</h1>
+<p class="hint">Огромные объёмы данных (до 30 000 операций за 7 лет, сотни долгов, обязательств, целей, хотелок и заметок, очень длинные названия и суммы) — на телефоне (390 px): время отрисовки каждого экрана, работа форм и переключателей, «NaN», горизонтальная прокрутка, ошибки JS. Данные в браузере не меняются (запись выключена).
+Параметры: <code>?sizes=1000,5000,15000,30000&amp;budget=250</code> (бюджет отрисовки экрана на компьютере, мс; телефон медленнее в 3–5 раз).</p>
+<div id="summary">Идёт прогон…</div>
+<pre id="out"></pre>
+<script>
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const out = document.getElementById('out');
+const say = (t) => { out.textContent += `${t}\n`; };
+const q = new URLSearchParams(location.search);
+const SIZES = (q.get('sizes') || '1000,5000,15000,30000').split(',').map(Number).filter((n) => n > 0);
+const BUDGET = Number(q.get('budget') || 250);
+const findings = new Map();
+const flag = (code, title, ex) => {
+  let f = findings.get(code);
+  if (!f) { f = { code, title, count: 0, examples: [] }; findings.set(code, f); }
+  f.count += 1;
+  if (f.examples.length < 4) f.examples.push(ex);
+};
+const rng = (seed) => { let a = seed | 0; const r = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; r.int = (lo, hi) => Math.floor(lo + r() * (hi - lo + 1)); r.pick = (xs) => xs[Math.floor(r() * xs.length)]; r.chance = (p) => r() < p; return r; };
+
+/* ---------- приложение в iframe: запись выключена ---------- */
+const backup = {};
+for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); backup[k] = localStorage.getItem(k); }
+localStorage.removeItem('arkad:charts');   // вид «график/колесо» — по умолчанию (графики); вернётся при восстановлении
+window.addEventListener('pagehide', () => Object.keys(backup).forEach((k) => localStorage.setItem(k, backup[k])));
+/* версия: ?mode=minimum — Mini, иначе Pro (в собранной папке Pro — pro.html); ?mode= отключает переадресацию между версиями */
+const MODE = new URLSearchParams(location.search).get('mode') === 'minimum' ? 'minimum' : 'pro';
+let pageUrl = null;
+const appPage = async () => pageUrl || (pageUrl = `${MODE === 'pro' && await fetch('/pro.html', { method: 'HEAD' }).then((r) => r.ok, () => false) ? '/pro.html' : '/index.html'}?mode=${MODE}`);
+
+const boot = async (w, h) => {
+  const fr = document.createElement('iframe');
+  fr.style.width = `${w}px`; fr.style.height = `${h}px`;
+  document.body.appendChild(fr);
+  const src = await appPage();
+  await new Promise((res) => { fr.onload = res; fr.src = `${src}#/home`; });
+  const win = fr.contentWindow;
+  for (let i = 0; i < 100 && !(win.FT && win.FT.app); i++) await sleep(50);
+  win.requestAnimationFrame = (f) => win.setTimeout(() => f(win.performance.now()), 16);
+  win.FT.storage.write = () => {};
+  const st = win.document.createElement('style');
+  st.textContent = '*, *::before, *::after { transition: none !important; animation: none !important; }';
+  win.document.head.appendChild(st);
+  const errors = [];
+  win.addEventListener('error', (e) => errors.push(String(e.message || e)));
+  win.addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
+  const ce = win.console.error; win.console.error = (...a) => { errors.push(a.join(' ')); ce.apply(win.console, a); };
+  await sleep(200);
+  return { fr, win, doc: win.document, FT: win.FT, errors };
+};
+
+/* ---------- огромное состояние ---------- */
+const LONG = 'Оченьдлинноеназваниебезпробеловчтобыпроверитьпереносы'.repeat(2).slice(0, 60);
+const bigState = (FT, nTx, seed) => {
+  const r = rng(seed);
+  const u = FT.u;
+  const today = u.today();
+  const years = Math.max(1, Math.min(7, Math.ceil(nTx / 4500)));
+  const start = u.addDays(today, -365 * years);
+  const days = u.diffDays(start, today);
+  const id = () => u.uid();
+  const EXP = ['food', 'cafe', 'transport', 'home', 'comms', 'subs', 'health', 'clothes', 'fun', 'edu', 'family', 'other'];
+  const debts = Array.from({ length: 60 }, (_, i) => {
+    const principal = r.int(1, 20) * 10000 + (i === 0 ? 999000000 - 200000 : 0);
+    return { id: id(), name: i % 7 === 0 ? LONG : `Кредит ${i + 1} 💳`, creditor: i % 5 === 0 ? LONG : 'Банк', category: r.pick(['card', 'loan', 'install', 'micro', 'personal']), principal, balance: i % 4 === 0 ? 0 : Math.round(principal * r()), rate: r.int(0, 60), minPayment: r.int(0, 5) * 1000, dueDay: r.int(0, 31), note: i % 3 === 0 ? LONG : '', createdAt: start };
+  });
+  const obligations = Array.from({ length: 120 }, (_, i) => ({ id: id(), name: i % 9 === 0 ? LONG : `Платёж ${i + 1}`, category: r.pick(['home', 'comms', 'subs', 'insurance', 'transport']), amount: r.int(1, 300) * 100, period: r.chance(0.2) ? 'yearly' : 'monthly', dueDay: r.int(1, 31), dueMonth: r.int(1, 12), active: r.chance(0.9), note: '', createdAt: start }));
+  const goals = Array.from({ length: 40 }, (_, i) => ({ id: id(), name: i % 6 === 0 ? LONG : `Цель ${i + 1} 🎯`, type: r.pick(['tech', 'travel', 'home', 'other', 'cushion']), target: r.int(1, 500) * 1000, startAmount: 0, deadline: u.addDays(today, r.int(-100, 2000)), createdAt: u.addDays(today, -r.int(1, 300)), status: r.chance(0.85) ? 'active' : 'done', doneAt: '', spent: 0 }));
+  const wishes = Array.from({ length: 100 }, (_, i) => ({ id: id(), name: i % 8 === 0 ? LONG : `Хотелка ${i + 1}`, price: r.int(0, 300) * 100, category: 'w_other', priority: r.pick(['high', 'mid', 'low']), note: '', createdAt: today, reward: { type: 'none', refId: '', amount: 0, text: '', done: false }, status: r.chance(0.8) ? 'wish' : 'bought', doneAt: '', spent: 0, goalId: '', notified: true }));
+  const notes = Array.from({ length: 500 }, (_, i) => ({ id: id(), text: i % 10 === 0 ? `${LONG} ${'Длинная заметка. '.repeat(30)}` : `Заметка ${i + 1}`, tag: r.pick(['', 'идея', 'важно']), pinned: i < 5, createdAt: Date.now() - i * 3600e3 }));
+  const tx = [];
+  for (let i = 0; i < nTx; i++) {
+    const date = u.addDays(start, Math.floor((i / nTx) * days) + (r.chance(0.02) ? r.int(1, 20) : 0));   // ~2% «заранее»
+    const k = r();
+    const base = { id: id(), date, note: r.chance(0.05) ? LONG : '', createdAt: i };
+    if (k < 0.06) {
+      const amount = r.int(30, 300) * 1000;
+      tx.push({ ...base, type: 'income', amount, category: r.pick(['salary', 'side', 'business']) });
+      if (r.chance(0.6)) tx.push({ id: id(), type: 'save', amount: Math.round(amount / 10), category: 'savings', date, note: 'Правило Аркада: себе первым', parentId: base.id, createdAt: i });
+    } else if (k < 0.1) {
+      const d = r.pick(debts);
+      tx.push({ ...base, type: 'debt_payment', amount: r.int(5, 50) * 100, applied: 0, category: 'debt', debtId: d.id });
+    } else if (k < 0.13) {
+      const o = r.pick(obligations);
+      tx.push({ ...base, type: 'expense', amount: o.amount, category: o.category, obligationId: o.id });
+    } else if (k < 0.15) {
+      const g = r.pick(goals);
+      tx.push({ ...base, type: 'save', amount: r.int(5, 50) * 100, category: 'savings', goalId: g.id });
+    } else {
+      tx.push({ ...base, type: 'expense', amount: r.int(50, 9000), category: r.pick(EXP) });
+    }
+  }
+  return {
+    v: 1,
+    settings: { ...FT.store.get().settings, onboarded: true, demo: false, monthlyIncome: 0, saveRate: 10, userName: LONG.slice(0, 24) },
+    openingBalance: 999999999, openingSavings: 5000000, transactions: tx, debts, obligations, notes, goals, wishes,
+    incomeSources: Array.from({ length: 8 }, (_, i) => ({ id: id(), name: i === 0 ? LONG : `Проект ${i + 1}`, amount: r.int(10, 200) * 1000, day: r.int(1, 31), active: true, note: '', createdAt: start })),
+    customCategories: { expense: Array.from({ length: 30 }, (_, i) => ({ id: `c${i}`, name: i === 0 ? LONG.slice(0, 32) : `Своя ${i + 1}`, icon: 'tag' })), income: [], debt: [], obligation: [], wish: [] },
+    skips: [],
+  };
+};
+
+/* ---------- проверки ---------- */
+const BAD_TEXT = /NaN|undefined|Infinity|\[object|null ₽/;
+const checkScreen = (app, where) => {
+  const { doc, win, errors } = app;
+  const txt = doc.querySelector('#view').innerText;
+  const m = txt.match(BAD_TEXT);
+  if (m) flag('TEXT_BAD', 'На экране «NaN / undefined / Infinity»', { where, near: txt.slice(Math.max(0, m.index - 60), m.index + 40) });
+  const sc = doc.querySelector('#scroller');
+  if (sc.scrollWidth > win.innerWidth + 1) flag('H_OVERFLOW', 'Горизонтальная прокрутка (что-то шире экрана)', { where, scrollWidth: sc.scrollWidth, widest: [...doc.querySelectorAll('#view *')].filter((e) => e.getBoundingClientRect().right > win.innerWidth + 1).slice(0, 3).map((e) => `${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]}`) });
+  const body = doc.querySelector('.sheet__body');
+  if (body && app.FT.ui.sheet.isOpen() && body.scrollWidth > body.clientWidth + 1) flag('SHEET_OVERFLOW', 'Шторка шире экрана', { where });
+  if (errors.length) { flag('JS_ERROR', 'Ошибка JavaScript', { where, errors: errors.slice(0, 3) }); errors.length = 0; }
+};
+const timed = (fn) => { const t0 = performance.now(); fn(); return performance.now() - t0; };
+const results = [];
+const note = (size, what, ms, extra) => { results.push({ size, what, ms: Math.round(ms), ...extra }); };
+const slow = (size, what, ms, budget = BUDGET) => { if (ms > budget) flag('SLOW', `Медленно (больше ${budget} мс на компьютере)`, { size, what, ms: Math.round(ms) }); };
+
+const ROUTES = ['home', 'load', 'plan', 'goals', 'analytics', 'notes', 'settings'];
+(async () => {
+  const app = await boot(390, 844);
+  const { FT, win } = app;
+  for (const n of SIZES) {
+    const state = bigState(FT, n, n);
+    const json = JSON.stringify(state);
+    const mb = json.length / 1048576;
+    let ms = timed(() => FT.store.replace(JSON.parse(json)));      // как загрузка копии
+    note(n, 'загрузка данных (JSON → normalize)', ms, { mb: Math.round(mb * 100) / 100 });
+    slow(n, 'загрузка данных', ms, BUDGET * 2);
+    ms = timed(() => FT.store.exportJSON());
+    note(n, '«Сохранить копию» (exportJSON)', ms);
+    slow(n, 'сохранить копию', ms);
+    for (const r of ROUTES.filter(FT.mode.has)) {
+      win.location.hash = `#/${r}`;
+      await sleep(250);
+      ms = timed(() => FT.app.render({ animate: false }));
+      note(n, `экран «${r}»`, ms);
+      slow(n, `экран ${r}`, ms);
+      checkScreen(app, `${n} · ${r}`);
+    }
+    // действия на тяжёлых данных
+    win.location.hash = '#/home'; await sleep(250);
+    ms = timed(() => { for (let i = 0; i < 12; i++) app.doc.querySelector('[data-action="home-prev"]').click(); });
+    note(n, '12 × «предыдущий месяц»', ms); slow(n, '12 × месяц назад', ms, BUDGET * 3);
+    checkScreen(app, `${n} · home -12 мес.`);
+    ['income', 'expense', 'save', 'all'].forEach((f) => {
+      const b = app.doc.querySelector(`[data-action="home-filter"][data-f="${f}"]`);
+      ms = timed(() => b && b.click());
+      note(n, `фильтр «${f}»`, ms); slow(n, `фильтр ${f}`, ms);
+    });
+    checkScreen(app, `${n} · фильтры`);
+    // форма расхода: открыть, ввести, сохранить
+    ms = timed(() => FT.forms.expense());
+    note(n, 'открыть «Расход»', ms); slow(n, 'открыть расход', ms);
+    await sleep(300);
+    const form = app.doc.getElementById('sheet-form');
+    if (form) {
+      form.elements.amount.value = '1 234,5';
+      form.elements.amount.dispatchEvent(new win.Event('input', { bubbles: true }));
+      const before = FT.store.get().transactions.length;
+      ms = timed(() => form.requestSubmit());
+      await sleep(300);
+      note(n, 'сохранить расход + перерисовка', ms);
+      if (FT.store.get().transactions.length !== before + 1) flag('FORM_SAVE', 'Расход не сохранился на больших данных', { size: n });
+    } else flag('FORM_OPEN', 'Форма расхода не открылась', { size: n });
+    checkScreen(app, `${n} · после расхода`);
+    // шторки деталей
+    for (const [name, open] of [['долг', () => app.win.FT.views && FT.forms.payDebt()], ['цель', () => FT.forms.goalMoney && FT.forms.goalMoney()], ['накопления', () => FT.forms.saving()], ['что нового', () => FT.forms.whatsNew()], ['сообщить о проблеме', () => FT.forms.report()]]) {
+      try { ms = timed(open); } catch (e) { flag('JS_ERROR', 'Ошибка при открытии шторки', { size: n, name, e: String(e) }); continue; }
+      await sleep(300);
+      note(n, `шторка «${name}»`, ms); slow(n, `шторка ${name}`, ms);
+      checkScreen(app, `${n} · шторка ${name}`);
+      FT.ui.sheet.close(); await sleep(450);
+    }
+    say(`${n} операций (${mb.toFixed(2)} МБ): ${results.filter((x) => x.size === n).map((x) => `${x.what} ${x.ms} мс`).join(' · ')}`);
+    if (mb > 4.5) say(`   ⚠ ${mb.toFixed(1)} МБ — у localStorage обычно лимит ~5 МБ: на телефоне запись может не пройти (тогда покажется баннер «Данные не сохраняются»).`);
+  }
+  const list = [...findings.values()];
+  const s = document.getElementById('summary');
+  s.textContent = list.length ? `Найдено: ${list.map((f) => `${f.code} ×${f.count}`).join(', ')}` : 'Чисто: на всех объёмах экраны и формы работают';
+  s.className = list.length ? 'bad' : 'ok';
+  document.title = `${list.length ? 'FOUND' : 'CLEAN'} — Arkad load`;
+  list.forEach((f) => say(`\n[${f.code}] ${f.title} ×${f.count}\n${JSON.stringify(f.examples, null, 1)}`));
+  window.__load = { results, findings: list };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,531 @@
+/* ==========================================================================
+   Arkad — основа: сброс, типографика, фон, каркас (шапка, навигация)
+   ========================================================================== */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--bg);
+}
+
+/* Прокрутка живёт в .scroller, а не в документе: у страницы нет собственной прокрутки, и закреплённые элементы
+   (нижняя панель, «+») не двигаются при смене разделов и при сворачивании панелей браузера на iPhone. */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+.scroller {
+  position: fixed;
+  inset: 0 0 var(--kb, 0px) 0;      /* над экранной клавиатурой: поле всегда можно докрутить в видимую часть */
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  outline: none;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 400;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3, h4, p, ul, ol, figure, dl, dd { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+a { color: inherit; text-decoration: none; }
+svg { display: block; flex: none; }
+.ic { width: 20px; height: 20px; }
+img { max-width: 100%; display: block; }
+[hidden] { display: none !important; }
+
+:focus { outline: none; }
+/* кольцо фокуса — только для клавиатуры и только у интерактивных элементов */
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ink) 78%, transparent);
+  outline-offset: 3px;
+}
+[tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; }
+
+/* выделение текста — только там, где оно действительно нужно (поля, заметки, текст политики) */
+html { touch-action: manipulation; -webkit-touch-callout: none; }
+body { -webkit-user-select: none; user-select: none; }
+/* документ не прокручивается и не «подкручивается» под клавиатуру */
+body { position: fixed; inset: 0; width: 100%; }
+input, textarea, select, [contenteditable], .selectable, .bubble__body, .doc {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+img, svg { -webkit-user-drag: none; }
+::selection { background: color-mix(in srgb, var(--accent) 75%, transparent); color: var(--text); }
+
+.sr-only {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- фон-аврора ---------- */
+.aurora {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;          /* «большой» вьюпорт — не дёргается, когда адресная строка прячется */
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--bg);
+}
+.aurora::before,
+.aurora::after {
+  content: "";
+  position: absolute;
+  width: 78vmax;
+  height: 78vmax;
+  border-radius: 50%;
+  will-change: transform;
+}
+.aurora::before {
+  top: -38vmax; right: -22vmax;
+  background: radial-gradient(closest-side, var(--aurora-a), transparent 72%);
+  opacity: .8;
+  animation: drift-a 46s ease-in-out infinite alternate;
+}
+.aurora::after {
+  top: -26vmax; left: -34vmax;
+  background: radial-gradient(closest-side, var(--aurora-b), transparent 72%);
+  opacity: .75;
+  animation: drift-b 58s ease-in-out infinite alternate;
+}
+.aurora i {
+  position: absolute;
+  bottom: -40vmax; right: -10vmax;
+  width: 70vmax; height: 70vmax;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--aurora-c), transparent 72%);
+  opacity: .5;
+  animation: drift-a 64s ease-in-out infinite alternate-reverse;
+}
+@keyframes drift-a { to { transform: translate3d(-6vmax, 5vmax, 0) scale(1.08); } }
+@keyframes drift-b { to { transform: translate3d(7vmax, 4vmax, 0) scale(1.05); } }
+
+/* ---------- каркас ---------- */
+.app {
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  min-height: 100%;
+  overflow-x: clip;
+  padding:
+    calc(var(--safe-top) + 14px)
+    calc(var(--gutter) + var(--safe-right))
+    calc(var(--tabbar-h) + 56px)   /* низ страницы — над нижней панелью и «+» (он заходит лишь на поля последней карточки) */
+    calc(var(--gutter) + var(--safe-left));
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0 20px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -.045em;
+}
+.brand__mark {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.brand__mark svg { width: 20px; height: 14px; }
+
+.nav {
+  position: relative;
+  display: none;
+  margin: 0 auto;
+  padding: 5px;
+  gap: 4px;
+  border-radius: 999px;
+  background: var(--well);
+  border: 1px solid var(--card-border);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+}
+.nav a {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 999px;
+  color: var(--text-2);
+  font-weight: 500;
+  transition: color .25s var(--ease), background-color .25s var(--ease);
+}
+.nav a svg { width: 18px; height: 18px; }
+.nav a:hover { color: var(--text); }
+.nav a[aria-current="page"] { color: var(--on-ink); }
+
+/* скользящая «таблетка» активного раздела (двигает JS: left/top = 0, размер и сдвиг — через transform) */
+.ind {
+  position: absolute;
+  left: 0; top: 0;
+  z-index: 0;
+  width: 0; height: 0;
+  background: var(--ink);
+  box-shadow: 0 10px 20px -12px color-mix(in srgb, var(--ink) 85%, transparent);
+  pointer-events: none;
+  opacity: 0;
+  transition: transform .5s var(--ease), width .5s var(--ease), height .5s var(--ease), opacity .2s ease;
+  will-change: transform;
+}
+.nav .ind { border-radius: 999px; }
+.tabbar .ind { border-radius: 18px; }
+
+.topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* переключатель версии «Mini | Pro» — рядом с логотипом; компактнее обычных сегментов, но в кнопку легко попасть */
+.topbar .mode-switch { flex: none; padding: 3px; }
+.topbar .mode-switch button { min-height: 34px; padding: 0 12px; font-size: 13px; letter-spacing: -.01em; transition: color .32s var(--ease); }
+.topbar .mode-switch.has-thumb [aria-pressed="true"] { background: none; }
+/* «капля» под выбранной версией: края едут отдельно (left/right) — передний с лёгкой пружиной, задний догоняет.
+   Двигается один маленький элемент, поэтому left/right здесь дешёвые. В Pro капля светится градиентом. */
+.ms-thumb {
+  position: absolute;
+  z-index: 0;
+  top: 3px; bottom: 3px;
+  left: var(--ms-l, 3px);
+  right: var(--ms-r, 50%);
+  border-radius: 999px;
+  background: var(--ink);
+  box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--ink) 80%, transparent);
+  pointer-events: none;
+  transition: none;
+}
+.mode-switch.is-set .ms-thumb { transition: left .42s var(--ease-spring), right .42s var(--ease-spring); }
+.ms-thumb::after {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  background: var(--pro-grad);
+  box-shadow: 0 6px 18px -6px var(--pro-glow);
+  opacity: 0;
+  transition: opacity .38s var(--ease);
+}
+.mode-switch[data-on="pro"] .ms-thumb::after { opacity: 1; }
+.mode-switch.is-set.to-right .ms-thumb { transition: right .3s cubic-bezier(.3, 1.45, .55, 1), left .44s cubic-bezier(.6, 0, .2, 1) .07s; }
+.mode-switch.is-set.to-left .ms-thumb { transition: left .3s cubic-bezier(.3, 1.45, .55, 1), right .44s cubic-bezier(.6, 0, .2, 1) .07s; }
+.mode-switch button:active { transform: scale(.96); }
+.topbar .mode-switch [data-mode="pro"][aria-pressed="true"] { color: #fff; }
+/* на телефоне места мало: слово «arkad» уступает место переключателю, остаётся знак */
+@media (max-width: 479px) {
+  .brand__word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .topbar { gap: 10px; }
+}
+@media (max-width: 379px) {
+  .topbar { gap: 8px; }
+  .topbar__actions { gap: 6px; }
+  .topbar .mode-switch button { padding: 0 8px; font-size: 12.5px; }
+}
+/* совсем узкие (320 px): знак логотипа прячем — на Главную ведёт нижняя панель */
+@media (max-width: 340px) {
+  .brand { display: none; }
+}
+
+/* ---------- нижняя навигация (телефон / планшет) ----------
+   Прижата к нижнему краю окна, без «плавающего» зазора и без transform:
+   так она не «пересаживается» относительно панели браузера и не дёргается при её появлении. */
+.tabbar {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  margin-inline: auto;
+  max-width: 640px;
+  z-index: 30;
+  display: flex;
+  gap: 4px;
+  /* снизу — только зона полоски «Домой» (safe-area), без лишних 10 px: под подписями не было «пустого этажа» */
+  padding: 8px 12px max(8px, calc(var(--safe-bottom) - 6px));
+  border-radius: 28px 28px 0 0;
+  background: color-mix(in srgb, var(--card-solid) 94%, transparent);
+  border: 1px solid var(--card-border);
+  border-bottom: 0;
+  box-shadow: 0 -12px 30px -20px rgba(18, 20, 36, .45);
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  transition: opacity .18s ease, visibility 0s;
+}
+.tabbar a {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  border-radius: 18px;
+  color: var(--text-3);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color .25s var(--ease);
+}
+.tabbar a svg { width: 24px; height: 24px; }
+/* подпись есть только у активного раздела — остальным остаётся значок, и на панели есть воздух.
+   У неактивных подпись спрятана «для глаз», но остаётся для скринридеров. */
+.tabbar a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tabbar a[aria-current="page"] { flex: 0 0 auto; padding-inline: 20px; color: var(--on-ink); }
+/* Три раздела (Mini): панель делится на три РАВНЫЕ доли; значок и подпись стоят по центру своей доли, таблетка — во всю долю.
+   Ширина слова больше не двигает кнопки. (Шесть разделов Pro — как раньше: у активного раздела подпись, у остальных значок.) */
+.tabbar[data-n="3"] a, .tabbar[data-n="3"] a[aria-current="page"] { flex: 1 1 0; min-width: 0; padding-inline: 0; }
+.tabbar[data-n="3"] a[aria-current="page"] span { margin-left: 0; }
+/* Четыре раздела (Mini с «Планами»): четыре РАВНЫЕ доли, как на iPhone — значок и под ним маленькая подпись у каждого.
+   Кнопки не двигаются при переключении (таблетка — во всю долю), подписи видны все; на 320 px доля ≈ 71 px, «Нагрузка» — ≈ 52. */
+.tabbar[data-n="4"] a, .tabbar[data-n="4"] a[aria-current="page"] { flex: 1 1 0; min-width: 0; padding-inline: 0; flex-direction: column; gap: 3px; font-size: 11px; letter-spacing: 0; }
+.tabbar[data-n="4"] a svg { width: 22px; height: 22px; }
+.tabbar[data-n="4"] a { min-height: 50px; }
+.tabbar[data-n="4"] a span { position: static; width: auto; height: auto; overflow: visible; clip: auto; line-height: 1.1; animation: none; }
+.tabbar a[aria-current="page"] span { position: static; width: auto; height: auto; overflow: visible; clip: auto; animation: tab-label .35s var(--ease) both; }
+@keyframes tab-label { from { opacity: 0; transform: translateX(-6px); } }
+
+.fab {
+  position: fixed;
+  right: calc(16px + var(--safe-right));
+  bottom: calc(var(--tabbar-h) + 14px);   /* высота панели + отступ */
+  z-index: 31;
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 14px 28px -12px color-mix(in srgb, var(--on-accent) 55%, transparent), 0 0 0 1px color-mix(in srgb, var(--on-accent) 14%, transparent) inset;
+  transition: transform .3s var(--ease-spring), box-shadow .3s var(--ease), opacity .18s ease;
+}
+.fab svg { width: 26px; height: 26px; }
+.fab:active { transform: scale(.92); }
+/* «+» не должен закрывать текст и кнопки: при прокрутке вниз он уезжает, при прокрутке вверх возвращается */
+.fab-away .fab { transform: translateY(24px) scale(.8); opacity: 0; visibility: hidden; pointer-events: none; transition: transform .25s var(--ease), opacity .2s ease, visibility 0s .25s; }
+
+/* пока открыта экранная клавиатура, нижняя панель и «+» прячутся: иначе на iOS они «прыгают» при её закрытии */
+body[data-route="settings"] .fab { display: none; }   /* в настройках «+» не нужен и перекрывал кнопку «Сохранить» */
+/* без «+» место под него не нужно: последняя карточка Настроек — сразу над панелью, без «пропасти» */
+@media (max-width: 999px) { body[data-route="settings"] .app { padding-bottom: calc(var(--tabbar-h) + 22px); } }
+.kbd-open .tabbar, .kbd-open .fab { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s ease, visibility 0s .12s; }
+
+/* узкие экраны: у активного раздела подпись и поля чуть компактнее */
+@media (max-width: 360px) {
+  .tabbar { padding-inline: 8px; gap: 2px; }
+  .tabbar a[aria-current="page"] { padding-inline: 14px; font-size: 13px; }
+  .tabbar a svg { width: 22px; height: 22px; }
+}
+
+/* ---------- экран ---------- */
+.view { outline: none; transition: opacity .14s ease, transform .16s var(--ease); }
+.view.is-leaving { opacity: 0; transform: translateY(6px); }
+.view.is-entering .page > * {
+  animation: rise .55s var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.page-head { margin-bottom: 26px; }
+.page-title {
+  font-size: clamp(30px, 5vw, 44px);
+  line-height: 1.05;
+  font-weight: 300;
+  letter-spacing: -.035em;
+}
+.page-sub { margin-top: 12px; color: var(--text-2); max-width: 56ch; line-height: 1.5; }
+
+/* ---------- адаптив ---------- */
+@media (max-width: 719px) {
+  :root { --pad: 24px; --gap: 16px; --gutter: 18px; --r-xl: 28px; --r-lg: 22px; }
+  .topbar { padding-bottom: 22px; }
+  .hide-sm { display: none !important; }      /* !important: у .pill и .btn свой display, без него «скрытое» оставалось на экране */
+}
+@media (min-width: 720px) { .only-sm { display: none !important; } }
+/* пока работает нижняя панель и кнопка «+», кнопка «Добавить» в шапке не нужна */
+@media (max-width: 999px) { .topbar .btn--add { display: none; } }
+
+/* Компьютер (от 1000 px): меню — колонка круглых кнопок слева (как у дашбордов), подпись — подсказкой при наведении
+   и для скринридеров; в шапке остаются переключатель версии и действия. Нижней панели и «+» нет. */
+@media (min-width: 1000px) {
+  .tabbar, .fab { display: none; }
+  /* шире и с меньшими полями (как у дашбордов): слева — колонка меню, справа — небольшой отступ; на очень широких экранах — не шире 1920 */
+  /* поля: слева — меню (кнопки до 74 px) и воздух 18 px + 4% ширины экрана; основная часть на 10% уже прежней
+     (была «ширина − 116 px», стала 90% от неё: правое поле добирает разницу). 1440 px: поля 150 / 98, середина 1192 px. */
+  .app { max-width: 1920px; padding-bottom: calc(var(--safe-bottom) + 64px); padding-left: calc(92px + 4vw + var(--safe-left)); padding-right: calc(6vw + 12px + var(--safe-right)); }
+  .brand { position: fixed; z-index: 31; left: calc(26px + var(--safe-left)); top: calc(var(--safe-top) + 22px); }
+  .brand__mark { width: 44px; height: 44px; }
+  .brand__word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .nav {
+    position: fixed; z-index: 30;
+    left: calc(22px + var(--safe-left)); top: 50%;
+    transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 12px;
+    margin: 0; padding: 0;
+    background: none; border: 0;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  .nav a {
+    width: 52px; height: 52px; padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--card-solid);
+    border: 1px solid var(--card-border);
+    box-shadow: 0 8px 18px -12px rgba(26, 28, 44, .35);
+    color: var(--text-2);
+  }
+  .nav a svg { display: block; width: 21px; height: 21px; }
+  .nav a[aria-current="page"] { background: transparent; border-color: transparent; box-shadow: none; color: var(--on-ink); }
+  .nav .ind { border-radius: 50%; box-shadow: 0 14px 26px -12px color-mix(in srgb, var(--ink) 85%, transparent); }
+  :root[data-mode="pro"] .nav .ind { background: var(--pro-grad); box-shadow: 0 14px 30px -8px var(--pro-glow); }
+  :root[data-mode="pro"] .nav a[aria-current="page"] { color: #fff; }
+  .nav a span {
+    position: absolute; left: calc(100% + 12px); top: 50%;
+    padding: 6px 10px; border-radius: 10px;
+    background: var(--ink); color: var(--on-ink);
+    font-size: 13px; white-space: nowrap;
+    opacity: 0; pointer-events: none;
+    transform: translate(-4px, -50%);
+    transition: opacity .18s ease, transform .18s var(--ease);
+  }
+  .nav a:hover span, .nav a:focus-visible span { opacity: 1; transform: translate(0, -50%); }
+  .topbar { min-height: 52px; }
+  .topbar__actions { margin-left: auto; }
+}
+@media (min-width: 1000px) and (max-width: 1279px) {
+  .btn--add { width: 44px; padding: 0; }
+  .btn--add span { display: none; }
+}
+@media (min-width: 1100px) {
+  :root { --gap: 24px; --pad: 32px; --gutter: 40px; }
+}
+
+/* смена темы: короткое мягкое «растворение» (View Transitions, только на компьютере) */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; animation-timing-function: ease; }
+
+/* ---------- телефоны и планшеты: легче для прокрутки ----------
+   Размытие под каждой карточкой и бесконечная анимация фона на мобильных браузерах
+   нагружают видеокарту и делают прокрутку (и нижнюю панель) дёрганой. */
+@media (max-width: 899px), (pointer: coarse) {
+  .aurora::before, .aurora::after, .aurora i { animation: none; will-change: auto; }
+}
+/* Сенсорные экраны: «живое» размытие под нижней панелью пересчитывается в каждом кадре прокрутки (на Android — заметно),
+   поэтому там панель просто плотная — на вид почти то же самое. */
+@media (pointer: coarse) {
+  .tabbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--card-solid); }
+}
+
+/* ---------- уменьшенное движение ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .aurora::before, .aurora::after, .aurora i { animation: none !important; }
+}
+
+/* скрыть суммы (кнопка «глаз») */
+.amounts-hidden .sensitive {
+  filter: blur(9px);
+  transition: filter .3s var(--ease);
+  user-select: none;
+}
+.sensitive { transition: filter .3s var(--ease); }
+
+/* пока открыта шторка, фон «замирает»: меньше работы, нет лишних перерисовок под окном */
+.sheet-open .aurora::before, .sheet-open .aurora::after, .sheet-open .aurora i { animation-play-state: paused; }
+
+/* ---------- Mini: без «сияния» за карточками, заголовки и цифры тоньше ---------- */
+:root[data-mode="minimum"] .aurora { display: none; }
+:root[data-mode="minimum"] body { background: var(--backdrop, var(--bg)); }
+/* матовость: зерно поверх фона и поверх каждой плашки (не ловит касания, не двигается) */
+:root[data-mode="minimum"] body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--grain); opacity: calc(var(--grain-op) * 1.6);
+}
+:root[data-mode="minimum"] .card, :root[data-mode="minimum"] .kpi { isolation: isolate; }
+:root[data-mode="minimum"] .card::before, :root[data-mode="minimum"] .kpi::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: var(--grain); opacity: var(--grain-op);
+}
+/* без теней: ни у кнопок, ни у «таблеток», ни у панелей — только стекло и тонкая светлая кромка */
+:root[data-mode="minimum"] .btn--ink, :root[data-mode="minimum"] .ind, :root[data-mode="minimum"] .ms-thumb,
+:root[data-mode="minimum"] .seg-thumb, :root[data-mode="minimum"] .tabbar, :root[data-mode="minimum"] .fab,
+:root[data-mode="minimum"] .nav a, :root[data-mode="minimum"] .nav .ind, :root[data-mode="minimum"] .chip input:checked + span, :root[data-mode="minimum"] .chip--btn[aria-pressed="true"],
+:root[data-mode="minimum"] .toast, :root[data-mode="minimum"] .sheet__panel { box-shadow: none; }
+:root[data-mode="minimum"] .btn--lime { box-shadow: inset 0 0 0 1px var(--btn-hair); }
+:root[data-mode="minimum"] .fab { box-shadow: inset 0 0 0 1px var(--btn-hair); }
+@media (hover: hover) { :root[data-mode="minimum"] button.row:hover { box-shadow: none; } }
+/* нижняя панель и шторка — то же матовое стекло, только плотнее (под ними едет содержимое) */
+:root[data-mode="minimum"] .tabbar { background: color-mix(in srgb, var(--card-solid) 86%, transparent); border-color: var(--card-border); }
+:root[data-mode="minimum"] .tabbar::before, :root[data-mode="minimum"] .sheet__panel::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: var(--grain); opacity: var(--grain-op);
+}
+:root[data-mode="minimum"] .tabbar, :root[data-mode="minimum"] .sheet__panel { isolation: isolate; }
+@media (pointer: coarse) { :root[data-mode="minimum"] .tabbar { background: color-mix(in srgb, var(--card-solid) 96%, transparent); } }
+/* значки в плашках-показателях — белые «стеклянные» кружки с тонкой кромкой, как в макете */
+:root[data-mode="minimum"] .kpi__icon { background: var(--well-strong); box-shadow: inset 0 0 0 1px var(--card-border); color: var(--ink); }
+:root[data-mode="minimum"][data-theme="dark"] .kpi__icon { color: var(--slate); }
+:root[data-mode="minimum"] .page-title { font-weight: 300; letter-spacing: -.04em; }
+:root[data-mode="minimum"] .card__title { font-weight: 400; }
+:root[data-mode="minimum"] .kpi__value { font-weight: 300; }
+
+/* ---------- Pro: лёгкая неоновая рамка по краю окна ----------
+   Статичная (без анимации — так она ничего не стоит при прокрутке), поверх всего и не ловит касания. */
+:root[data-mode="pro"] body::after {
+  content: "";
+  position: fixed; inset: 0; z-index: 90;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(128, 112, 255, .5),
+    inset 0 0 26px -6px rgba(128, 112, 255, .38);
+}
+:root[data-mode="pro"][data-theme="dark"] body::after {
+  box-shadow:
+    inset 0 0 0 1.5px rgba(150, 130, 255, .62),
+    inset 0 0 30px -6px rgba(150, 130, 255, .45);
+}
+/* Mini: внутренние плашки — тоже стекло со светлой кромкой */
+:root[data-mode="minimum"] .well--dim { border-color: color-mix(in srgb, var(--card-border) 70%, transparent); }

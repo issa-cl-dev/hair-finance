@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arkad — прогон через интерфейс</title>
+<style>
+  body { font: 14px/1.5 -apple-system, system-ui, sans-serif; margin: 0; padding: 24px; background: #f4f4f6; color: #131316; max-width: 1000px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.hint { color: #5c5c66; margin: 0 0 16px; }
+  #summary { padding: 12px 16px; border-radius: 12px; font-weight: 600; margin-bottom: 16px; background: #e6e6ea; }
+  #summary.ok { background: #d6f2de; color: #12512b; } #summary.bad { background: #fbd9d9; color: #7a1a1a; }
+  pre { white-space: pre-wrap; background: #fff; padding: 12px; border-radius: 10px; font-size: 12.5px; }
+  iframe { position: fixed; left: -20000px; top: 0; border: 0; }
+</style>
+</head>
+<body>
+<h1>Прогон через интерфейс</h1>
+<p class="hint">Часть A — показывает «живые» данные виртуальных пользователей (из node tests/simulate.js) на всех экранах и сверяет цифры на экране с расчётом. Часть B — виртуальные люди нажимают кнопки и заполняют формы, как на телефоне. Данные в браузере не меняются.</p>
+<div id="summary">Идёт прогон…</div>
+<pre id="out"></pre>
+<script>
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const out = document.getElementById('out');
+const say = (t) => { out.textContent += `${t}\n`; };
+const findings = new Map();
+let checks = 0;
+const flag = (code, title, ex) => {
+  let f = findings.get(code);
+  if (!f) { f = { code, title, count: 0, examples: [] }; findings.set(code, f); }
+  f.count += 1;
+  if (f.examples.length < 4) f.examples.push(ex);
+};
+const rng = (seed) => { let a = seed | 0; const r = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; r.int = (lo, hi) => Math.floor(lo + r() * (hi - lo + 1)); r.pick = (xs) => xs[Math.floor(r() * xs.length)]; return r; };
+
+/* ---------- приложение в iframe: запись выключена, переходы CSS выключены ---------- */
+const backup = {};
+for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); backup[k] = localStorage.getItem(k); }
+localStorage.removeItem('arkad:charts');   // вид «график/колесо» — по умолчанию (графики); вернётся при восстановлении
+const restoreLS = () => Object.keys(backup).forEach((k) => localStorage.setItem(k, backup[k]));
+window.addEventListener('pagehide', restoreLS);
+
+/* версия: ?mode=minimum — Mini, иначе Pro (в собранной папке Pro — pro.html); ?mode= отключает переадресацию между версиями */
+const MODE = new URLSearchParams(location.search).get('mode') === 'pro' ? 'pro' : 'minimum';   // Pro выключен (js/mode.js) — по умолчанию Mini
+let pageUrl = null;
+const appPage = async () => pageUrl || (pageUrl = `${MODE === 'pro' && await fetch('/pro.html').then((r) => r.ok && r.text(), () => '').then((t) => t && t.includes('data-mode="pro"')) ? '/pro.html' : '/index.html'}?mode=${MODE}`);
+
+const boot = async (w, h) => {
+  const fr = document.createElement('iframe');
+  fr.style.width = `${w}px`; fr.style.height = `${h}px`;
+  document.body.appendChild(fr);
+  const src = await appPage();
+  await new Promise((res) => { fr.onload = res; fr.src = `${src}#/home`; });
+  const win = fr.contentWindow;
+  for (let i = 0; i < 100 && !(win.FT && win.FT.app); i++) await sleep(50);
+  win.requestAnimationFrame = (f) => win.setTimeout(() => f(win.performance.now()), 16);
+  win.FT.storage.write = () => {};
+  const st = win.document.createElement('style');
+  st.textContent = '*, *::before, *::after { transition: none !important; animation: none !important; }';
+  win.document.head.appendChild(st);
+  const errors = [];
+  win.addEventListener('error', (e) => errors.push(String(e.message || e)));
+  win.addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
+  const ce = win.console.error; win.console.error = (...a) => { errors.push(a.join(' ')); ce.apply(win.console, a); };
+  await sleep(200);
+  return { fr, win, doc: win.document, FT: win.FT, errors };
+};
+const go = async (app, route) => { app.win.location.hash = `#/${route}`; await sleep(380); };
+const fmt = (FT, v) => { const r = Math.round(v); return (r < 0 ? '-' : '') + FT.u.num(Math.abs(r)); };
+
+/* ---------- общие проверки экрана ---------- */
+const BAD_TEXT = /NaN|undefined|Infinity|\[object|null ₽/;
+const screenChecks = (app, where, ctx) => {
+  checks += 1;
+  const { doc, win, errors } = app;
+  const txt = doc.querySelector('#view').innerText;
+  const m = txt.match(BAD_TEXT);
+  if (m) flag('TEXT_BAD', 'На экране «NaN / undefined / Infinity»', { where, ctx, near: txt.slice(Math.max(0, m.index - 60), m.index + 40) });
+  if (/−0 ₽/.test(txt)) flag('MINUS_ZERO', 'На экране «−0 ₽»', { where, ctx });
+  const sc = doc.querySelector('#scroller');
+  if (sc.scrollWidth > win.innerWidth + 1) flag('H_OVERFLOW', 'Горизонтальная прокрутка (что-то шире экрана)', { where, ctx, scrollWidth: sc.scrollWidth, width: win.innerWidth, widest: [...doc.querySelectorAll('#view *')].filter((e) => e.getBoundingClientRect().right > win.innerWidth + 1).slice(0, 3).map((e) => `${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]}`) });
+  if (errors.length) { flag('JS_ERROR', 'Ошибка JavaScript', { where, ctx, errors: errors.slice(0, 3) }); errors.length = 0; }
+};
+const homeChecks = (app, ctx) => {
+  const { doc, FT } = app;
+  const st = FT.store.get();
+  const S = FT.sel;
+  const val = (key) => { const el = doc.querySelector(`[data-key="${key}"]`); return el ? Number(el.dataset.value) : null; };
+  const pairs = [['balance', S.balance(st), 'Основной баланс'], ['savings', S.savings(st), 'Сундук Аркада']];
+  if (S.debtTotals(st).count) pairs.push(['debt-total', S.debtTotals(st).total, 'Долги']);
+  pairs.forEach(([key, exp, name]) => {
+    const v = val(key);
+    if (v == null || Math.abs(v - exp) > 0.01) flag('HOME_VALUE', 'Число на Главной не совпадает с расчётом', { ctx, card: name, shown: v, expected: exp });
+  });
+  const dc = doc.querySelector('.t-debt .dcard__main .label');
+  if (dc && !dc.textContent.includes(String(S.debtTotals(st).count))) flag('HOME_DEBT_COUNT', 'Количество долгов в карточке не совпадает', { ctx, text: dc.textContent });
+  /* два месяца-«итога» допустимы, только если подписаны по-разному: «баланс за месяц» у баланса и «Доходы − расходы» в истории (BUG-11) */
+  const pill = doc.querySelector('.t-bal .pill');
+  const labels = [...doc.querySelectorAll('.flow-sum .label')].map((l) => l.textContent.trim());
+  if (labels.length) {
+    const bare = labels.some((l) => /^Итог/.test(l));
+    const pillLabelled = !pill || /за месяц/.test(pill.textContent);
+    const netLabelled = labels.some((l) => /Доходы\s*[−-]\s*расходы/.test(l));
+    if (bare || !pillLabelled || !netLabelled) flag('TWO_MONTH_RESULTS', 'На Главной «итог месяца» подписан неоднозначно: плашка у баланса должна называться «за месяц/баланс за месяц», а в «Доходах и расходах» — «Доходы − расходы»', { ctx, labels, pill: pill && pill.textContent.trim() });
+  }
+};
+const dotsMatch = (app, ctx) => {
+  const { doc, FT } = app;
+  doc.querySelectorAll('[data-dmn]').forEach((el) => {
+    const v = Number(el.dataset.value);
+    const shown = el.querySelector('.dm-holder').innerHTML;
+    const t = doc.createElement('span'); t.innerHTML = FT.dots(fmt(FT, v));        // сравниваем в одной и той же сериализации DOM
+    if (shown !== t.innerHTML) flag('DOTS_STALE', 'Точечное число не «докрутилось» до значения (на экране старая цифра)', { ctx, key: el.dataset.key, value: v });
+  });
+};
+
+/* ---------- часть A: данные виртуальных пользователей на всех экранах ---------- */
+const partA = async (corpus, width, height, limit) => {
+  const app = await boot(width, height);
+  const routes = ['home', 'load', 'plan', 'goals', 'plans', 'analytics', 'notes', 'settings'].filter(app.FT.mode.has);
+  for (const [i, item] of corpus.slice(0, limit).entries()) {
+    app.FT.store.replace(item.state);
+    app.FT.app.render({ animate: false });
+    for (const r of routes) {
+      await go(app, r);
+      const ctx = `польз. ${item.user} (${item.profile}), ${width}px, экран ${r}`;
+      screenChecks(app, r, ctx);
+      if (r === 'home') {
+        homeChecks(app, ctx);
+        if (i % 4 === 0) { await sleep(1100); dotsMatch(app, ctx); }
+      }
+      if (r === 'analytics') {
+        const titles = [...app.doc.querySelectorAll('#view .card__title')].map((t) => t.textContent.trim());
+        const dup = titles.filter((t, k) => titles.indexOf(t) !== k);
+        if (dup.length) flag('DUP_TITLES', 'На одном экране две карточки с одинаковым названием', { ctx, dup: [...new Set(dup)] });
+      }
+      if (r === 'goals') { app.doc.querySelector('[data-action="goals-tab"][data-tab="wishes"]')?.click(); await sleep(200); screenChecks(app, 'wishes', ctx); }
+    }
+    if ((i + 1) % 10 === 0) say(`  A ${width}px: ${i + 1}/${Math.min(limit, corpus.length)} пользователей`);
+  }
+  app.fr.remove();
+};
+
+/* ---------- часть B: люди нажимают кнопки и заполняют формы ---------- */
+const partB = async (corpus, users, opsPer) => {
+  let ops = 0;
+  for (let n = 0; n < users; n++) {
+    const r = rng(9000 + n);
+    const app = await boot(390, 844);
+    const { doc, win, FT } = app;
+    const S = FT.sel;
+    const base = r() < 0.25 ? null : r.pick(corpus).state;
+    if (base) FT.store.replace(base); else { FT.store.reset(); FT.store.setSettings({ onboarded: true }); }
+    FT.app.render({ animate: false });
+    await go(app, 'home');
+    const act = (name, data = {}) => { const b = doc.createElement('button'); b.dataset.action = name; Object.assign(b.dataset, data); doc.body.appendChild(b); b.click(); b.remove(); };
+    const fill = (name, val) => { const el = doc.querySelector(`#sheet-body [name="${name}"]`); if (!el) return false; el.value = val; el.dispatchEvent(new win.Event('input', { bubbles: true })); return true; };
+    const submit = async () => { doc.querySelector('#sheet-form').requestSubmit(); await sleep(520); };
+    const sheetOpen = () => doc.querySelector('#sheet').open;
+    const close = async () => { if (sheetOpen()) { doc.querySelector('#sheet-x').click(); await sleep(450); } };
+    const bal = () => S.balance(FT.store.get());
+    const ctxOf = (what) => `польз. B${n}, шаг «${what}»`;
+    const AMOUNTS = ['1 234,5', '500', '99,99', '12.50', '100000', '0,01', '7 000 000'];
+    const WEIRD = ['', '0', '-500', 'abc', '1e5', '１２３', '12,345.67', '  ', '5,,5', '100 000 000 000'];
+    const opsList = {
+      expense: async () => { const b0 = bal(); act('qa-expense'); await sleep(300); const a = r.pick(AMOUNTS); fill('amount', a); await submit(); if (sheetOpen()) { flag('FORM_STUCK', 'Форма не закрылась после правильного ввода', { ctx: ctxOf('расход'), amount: a }); await close(); return; } const d = b0 - bal(); const want = Number(a.replace(/\s/g, '').replace(',', '.')); if (Math.abs(d - want) > 0.01) flag('EXPENSE_DELTA', 'Расход изменил баланс не на свою сумму', { ctx: ctxOf('расход'), typed: a, delta: d }); },
+      income: async () => { const b0 = bal(); act('qa-income'); await sleep(300); const a = r.pick(AMOUNTS); fill('amount', a); const sw = doc.querySelector('#sheet-body input[name="autosave"]'); if (sw && r() < 0.5) sw.click(); const autosave = sw ? sw.checked : false; await submit(); const want = Number(a.replace(/\s/g, '').replace(',', '.')); const rate = FT.store.get().settings.saveRate; const exp = autosave ? want - Math.round(want * rate) / 100 : want; if (Math.abs(bal() - b0 - exp) > 0.02) flag('INCOME_DELTA', 'Доход изменил баланс не на ожидаемую сумму', { ctx: ctxOf('доход'), typed: a, autosave, delta: bal() - b0, exp }); },
+      weird: async () => { const before = FT.store.get().transactions.length; act(r() < 0.5 ? 'qa-expense' : 'qa-income'); await sleep(300); const a = r.pick(WEIRD); fill('amount', a); await submit(); const st = FT.store.get(); const added = st.transactions.slice(before); if (added.some((t) => !(Number.isFinite(t.amount) && t.amount > 0))) flag('WEIRD_SAVED', 'Странная сумма сохранилась как операция с неверным числом', { ctx: ctxOf('ввод'), typed: a, saved: added.map((t) => t.amount) }); if (!sheetOpen() && added.length && !/^\s*[\d\s.,]+\s*$/.test(a)) flag('WEIRD_ACCEPTED', 'Форма приняла явно неверную сумму', { ctx: ctxOf('ввод'), typed: a, saved: added.map((t) => t.amount) }); if (sheetOpen() && !doc.querySelector('#sheet-body .has-error')) flag('NO_ERROR_SHOWN', 'Форма не сохранила, но и не показала, что не так', { ctx: ctxOf('ввод'), typed: a }); await close(); },
+      payOcc: async () => { const b = doc.querySelector('.t-up [data-action="pay-occ"]'); if (!b) return; const b0 = bal(); b.click(); await sleep(300); const amt = doc.querySelector('#sheet-body [name="amount"]'); const typed = amt ? Number(amt.value.replace(/\s/g, '').replace(',', '.')) : 0; await submit(); if (sheetOpen()) { await close(); return; } if (Math.abs(b0 - bal() - typed) > 0.02) flag('PAY_DELTA', 'Оплата изменила баланс не на сумму платежа', { ctx: ctxOf('оплатить'), typed, delta: b0 - bal() }); },
+      delUndo: async () => { const row = doc.querySelector('.t-flow .row[data-action="open-tx"]'); if (!row) return; const snap = FT.store.snapshot(); row.click(); await sleep(300); const del = doc.querySelector('[data-action="del-tx"]'); if (!del) { await close(); return; } del.click(); await sleep(450); const undo = [...doc.querySelectorAll('.toast button')].find((b) => /Отменить/.test(b.textContent)); if (!undo) { const blocked = FT.store.snapshot() === snap && [...doc.querySelectorAll('.toast')].some((t) => /уже сняты из Сундука|лежат на цели/.test(t.textContent)); if (blocked) { await close(); return; } flag('NO_UNDO', 'После удаления нет кнопки «Отменить»', { ctx: ctxOf('удалить'), toasts: [...doc.querySelectorAll('.toast')].map((t) => t.textContent.trim()).slice(-2), changed: FT.store.snapshot() !== snap }); return; } undo.click(); await sleep(300); if (FT.store.snapshot() !== snap) flag('UNDO_UI', '«Отменить» после удаления вернуло не те данные', { ctx: ctxOf('удалить → отменить') }); },
+      saving: async () => { act('save'); await sleep(300); fill('amount', r.pick(['100', '2 500', '99 999'])); if (r() < 0.4) doc.querySelector('#sheet-body input[name="dir"][value="out"]')?.click(); await submit(); await close(); if (S.savings(FT.store.get()) < -0.005) flag('UI_SAVINGS_NEG', 'Через форму Сундук ушёл в минус', { ctx: ctxOf('накопления') }); },
+      debt: async () => { act('qa-debt'); await sleep(300); fill('balance', r.pick(['15 000', '1 200', '450000'])); fill('name', 'Тестовый долг'); fill('minPayment', r.pick(['', '3 200', '500'])); fill('dueDay', r.pick(['', '5', '31', '40'])); await submit(); await close(); },
+      month: async () => { act(r() < 0.5 ? 'home-prev' : 'home-next'); await sleep(150); act('home-filter', { f: r.pick(['all', 'income', 'expense', 'save']) }); await sleep(150); },
+      route: async () => { await go(app, r.pick(['load', 'plan', 'goals', 'plans', 'analytics', 'settings', 'notes', 'home'].filter(FT.mode.has))); screenChecks(app, 'route', ctxOf('переход')); await go(app, 'home'); },
+      hide: async () => { act('toggle-hide'); await sleep(150); const hidden = doc.body.classList.contains('amounts-hidden'); act('toggle-hide'); await sleep(150); if (!hidden) flag('HIDE_FAIL', '«Скрыть суммы» не включилось', { ctx: ctxOf('скрыть') }); },
+    };
+    const W = [['expense', 30], ['income', 10], ['weird', 12], ['payOcc', 10], ['delUndo', 8], ['saving', 8], ['debt', 6], ['month', 6], ['route', 6], ['hide', 4]];
+    const pick = () => { const tot = W.reduce((s, x) => s + x[1], 0); let x = r() * tot; for (const [k, w] of W) { if ((x -= w) < 0) return k; } return 'expense'; };
+    for (let k = 0; k < opsPer; k++) {
+      const name = pick();
+      try { await opsList[name](); } catch (e) { flag('DRIVER', 'Ошибка сценария (не приложения)', { name, e: String(e) }); }
+      ops += 1;
+      if (doc.querySelector('#sheet').open && !['weird'].includes(name)) await close();
+      if (location.hash !== '#/home' && app.win.location.hash !== '#/home') await go(app, 'home');
+      screenChecks(app, 'home', ctxOf(name));
+      homeChecks(app, ctxOf(name));
+      if (doc.body.classList.contains('kbd-open')) flag('KBD_STUCK', 'Панель и «+» спрятаны без поля в фокусе', { ctx: ctxOf(name) });
+    }
+    app.fr.remove();
+    if ((n + 1) % 5 === 0) say(`  B: ${n + 1}/${users} пользователей, ${ops} действий`);
+  }
+  return ops;
+};
+
+(async () => {
+  const t0 = Date.now();
+  let corpus = [];
+  try { corpus = await (await fetch('/tests/report/states.json')).json(); } catch (e) { say('Нет tests/report/states.json — сначала node tests/simulate.js'); }
+  const q = new URLSearchParams(location.search);
+  const LIM = Number(q.get('a') || 80), BU = Number(q.get('b') || 30), BO = Number(q.get('ops') || 25);
+  say(`Часть A: ${Math.min(LIM, corpus.length)} пользователей × ${MODE === 'pro' ? 8 : 5} экранов (390px) + 15 на ПК`);
+  await partA(corpus, 390, 844, LIM);
+  await partA(corpus.slice(LIM % Math.max(1, corpus.length)), 1440, 900, 15);
+  say(`Часть B: ${BU} пользователей × ${BO} действий`);
+  const ops = await partB(corpus, BU, BO);
+  restoreLS();
+  const list = [...findings.values()].sort((a, b) => b.count - a.count);
+  const s = document.getElementById('summary');
+  s.className = list.length ? 'bad' : 'ok';
+  s.textContent = `${MODE === 'pro' ? 'Pro' : 'Mini'} · ` + (list.length ? `Найдено типов проблем: ${list.length} (проверок экрана: ${checks}, действий: ${ops})` : `Чисто: ${checks} проверок экрана, ${ops} действий`);
+  say(`\nГотово за ${Math.round((Date.now() - t0) / 1000)} с`);
+  list.forEach((f) => say(`\n[${f.code}] ${f.title} — ${f.count} раз\n  ${f.examples.map((e) => JSON.stringify(e)).join('\n  ')}`));
+  window.__stress = { checks, ops, findings: list };
+  document.title = list.length ? 'FOUND — Arkad stress' : 'CLEAN — Arkad stress';
+})();
+</script>
+</body>
+</html>

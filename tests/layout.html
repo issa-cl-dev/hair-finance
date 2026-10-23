@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arkad — проверка раскладки</title>
+<style>
+  body { font: 14px/1.5 -apple-system, system-ui, sans-serif; margin: 0; padding: 24px; background: #f4f4f6; color: #131316; max-width: 980px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.hint { color: #5c5c66; margin: 0 0 16px; }
+  #summary { padding: 12px 16px; border-radius: 12px; font-weight: 600; margin-bottom: 16px; background: #e6e6ea; }
+  #summary.ok { background: #d6f2de; color: #12512b; }
+  #summary.bad { background: #fbd9d9; color: #7a1a1a; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 4px 8px; border-bottom: 1px solid #dcdce2; vertical-align: top; }
+  td:first-child { width: 28px; }
+  .pass { color: #1a7f37; } .fail { color: #b42318; font-weight: 600; }
+  .group td { background: #e9e9ee; font-weight: 600; padding-top: 8px; }
+  iframe { position: fixed; left: -20000px; top: 0; border: 0; }
+</style>
+</head>
+<body>
+<h1>Раскладка Arkad</h1>
+<p class="hint">Проверяет на разных ширинах экрана: нет ли пустот в карточках «Долги» и «Сундук», ровные ли чипы и строки, не растут ли карточки вместе со списками, виден ли «блюр» у края каруселей. Данные в браузере не меняются (запись отключена, localStorage возвращается как был).</p>
+<div id="summary">Идёт проверка…</div>
+<table id="out"></table>
+
+<script>
+const WIDTHS = [360, 390, 719, 720, 900, 1099, 1100, 1280, 1440, 1920];
+const VOID_MAX = 24;           // сколько пикселей пустоты внизу карточки терпимо (после отступа карточки)
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const out = document.getElementById('out');
+const results = [];
+let group = '';
+
+const log = (name, ok, detail = '') => {
+  results.push({ group, name, ok, detail });
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td class="${ok ? 'pass' : 'fail'}">${ok ? '✓' : '✗'}</td><td>${name}${detail ? ` <span style="color:#5c5c66">— ${detail}</span>` : ''}</td>`;
+  out.appendChild(tr);
+};
+const head = (text) => {
+  group = text;
+  const tr = document.createElement('tr');
+  tr.className = 'group';
+  tr.innerHTML = `<td colspan="2">${text}</td>`;
+  out.appendChild(tr);
+};
+const near = (a, b, tol = 1.5) => Math.abs(a - b) <= tol;
+
+/* ---------- окружение: iframe с приложением, запись отключена ---------- */
+const backup = {};
+for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); backup[k] = localStorage.getItem(k); }
+localStorage.removeItem('arkad:charts');   // вид «график/колесо» — по умолчанию (графики); вернётся при восстановлении
+const restore = () => { Object.keys(backup).forEach((k) => localStorage.setItem(k, backup[k])); };
+window.addEventListener('pagehide', restore);
+
+/* версия: ?mode=minimum — Mini, иначе Pro. В собранной папке (deploy/) Pro — это pro.html, а index.html — Mini.
+   ?mode= в адресе страницы приложения отключает переадресацию между версиями. */
+const MODE = new URLSearchParams(location.search).get('mode') === 'pro' ? 'pro' : 'minimum';   // Pro выключен (js/mode.js) — по умолчанию Mini
+let pageUrl = null;
+const appPage = async () => pageUrl || (pageUrl = `${MODE === 'pro' && await fetch('/pro.html').then((r) => r.ok && r.text(), () => '').then((t) => t && t.includes('data-mode="pro"')) ? '/pro.html' : '/index.html'}?mode=${MODE}`);
+
+const boot = async (width, height = 900) => {
+  const fr = document.createElement('iframe');
+  fr.style.width = `${width}px`;
+  fr.style.height = `${height}px`;
+  document.body.appendChild(fr);
+  const src = await appPage();
+  await new Promise((res) => { fr.onload = res; fr.src = `${src}#/home`; });
+  const win = fr.contentWindow;
+  for (let i = 0; i < 100 && !(win.FT && win.FT.app && win.FT.store); i++) await sleep(50);
+  win.requestAnimationFrame = (f) => win.setTimeout(() => f(win.performance.now()), 16);   // в фоновой вкладке rAF не тикает
+  win.FT.storage.write = () => {};                                                         // ничего не пишем в localStorage
+  const st = win.document.createElement('style');                                          // переходы выключаем: читаем конечное состояние
+  st.textContent = '*, *::before, *::after { transition: none !important; animation: none !important; }';
+  win.document.head.appendChild(st);
+  win.FT.store.get().settings.onboarded = true;
+  await sleep(200);
+  return { fr, win, FT: win.FT, doc: win.document };
+};
+
+/* ---------- наборы данных ---------- */
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const datasets = {
+  /* как у пользователя: долги без графика платежей (нет «ближайшего платежа»), накоплений мало */
+  user: (FT) => { const s = FT.demo.build(FT.u.today()); s.debts.forEach((d) => { d.minPayment = 0; d.dueDay = 0; }); s.settings.onboarded = true; return s; },
+  demo: (FT) => FT.demo.build(FT.u.today()),
+  empty: (FT) => { FT.store.reset(); const s = clone(FT.store.get()); s.settings.onboarded = true; return s; },
+  /* очень много всего: проверяем, что карточки не растут вместе с данными */
+  big: (FT, n = 40) => {
+    const s = FT.demo.build(FT.u.today());
+    const t = FT.u.today();
+    for (let i = 0; i < n; i++) {
+      s.transactions.push({ id: `bx${i}`, type: 'expense', amount: 100 + i, date: t, category: 'food', note: `Покупка ${i}`, createdAt: 1000 + i });
+      s.debts.push({ ...clone(s.debts[0]), id: `bd${i}`, name: `Долг ${i}`, category: ['card', 'loan', 'install', 'micro', 'personal'][i % 5], balance: 10000 + i * 100 });
+      s.obligations.push({ ...clone(s.obligations[0]), id: `bo${i}`, name: `Платёж ${i}`, category: ['home', 'comms', 'subs', 'health', 'transport'][i % 5] });
+      s.goals.push({ ...clone(s.goals[0]), id: `bg${i}`, name: `Цель ${i}` });
+      s.wishes.push({ ...clone(s.wishes[0]), id: `bw${i}`, name: `Хотелка ${i}` });
+      s.plans.push({ ...clone(s.plans[0]), id: `bp${i}`, name: `Покупка ${i}`, important: false });
+    }
+    s.settings.onboarded = true;
+    return s;
+  },
+};
+const load = async (app, name, n) => { app.FT.store.replace(datasets[name](app.FT, n)); app.FT.app.render({ animate: false }); await sleep(80); };
+const go = async (app, route) => { app.win.location.hash = `#/${route}`; await sleep(420); };
+const setWidth = async (app, w) => { app.fr.style.width = `${w}px`; await sleep(180); if (app.FT.v.fitBoxes) app.FT.v.fitBoxes(app.doc); };
+
+/* ---------- измерения ---------- */
+const box = (doc, sel) => { const el = doc.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(); return { el, r }; };
+/** Пустота внизу карточки: расстояние от самого нижнего содержимого до нижнего отступа. */
+const voidBelow = (el) => {
+  const r = el.getBoundingClientRect();
+  const pad = parseFloat(getComputedStyle(el).paddingBottom) || 0;
+  const bottom = Math.max(...[...el.children].map((k) => k.getBoundingClientRect().bottom));
+  return Math.round(r.bottom - pad - bottom);
+};
+
+(async () => {
+  try {
+    /* ===== 1. Главная-дашборд: плитки-показатели, карточки без пустот, главное — в первом экране ===== */
+    for (const ds of ['user', 'demo', 'empty']) {
+      head(`Главная · данные «${ds}»`);
+      const app = await boot(1440);
+      await load(app, ds);
+      await go(app, 'home');
+      const nTiles = 3;
+      for (const w of WIDTHS) {
+        await setWidth(app, w);
+        const d = app.doc;
+        const sc = d.querySelector('#scroller');
+        const tag = `${w}px`;
+        log(`${tag}: нет горизонтальной прокрутки`, sc.scrollWidth <= w + 1, `scrollWidth ${sc.scrollWidth}`);
+        const tiles = [...d.querySelectorAll('.home .kpi')].map((t) => t.getBoundingClientRect());
+        log(`${tag}: плиток-показателей ${nTiles}`, tiles.length === nTiles, `${tiles.length}`);
+        const inside = [...d.querySelectorAll('.home .kpi')].every((t) => { const r = t.getBoundingClientRect(); return [...t.querySelectorAll('.kpi__value, .hero-num, .kpi__pill')].every((x) => x.getBoundingClientRect().right <= r.right + 1); });
+        log(`${tag}: суммы и плашки не выходят за плитку`, inside);
+        const hero = d.querySelector('.home .kpi--hero'), others = [...d.querySelectorAll('.home .kpi:not(.kpi--hero)')].map((t) => t.getBoundingClientRect());
+        const hr = hero.getBoundingClientRect();
+        if (w < 720) {
+          log(`${tag}: баланс — во всю ширину сверху, ниже две плитки рядом`, near(hr.width, d.querySelector('.kpis').getBoundingClientRect().width, 2) && others.every((r) => r.top >= hr.bottom - 1) && near(others[0].top, others[1].top, 1) && others[1].left > others[0].left);
+        } else if (MODE === 'pro') {
+          log(`${tag}: слева одна большая плашка «Баланс» во всю высоту, справа две вытянутые друг под другом`, hr.right <= others[0].left && near(others[0].left, others[1].left, 1) && near(others[0].width, others[1].width, 1) && others[1].top >= others[0].bottom - 1 && near(hr.top, others[0].top, 1) && near(hr.bottom, others[1].bottom, 1.5), `баланс ${Math.round(hr.width)}×${Math.round(hr.height)}, справа ${Math.round(others[0].width)}×${Math.round(others[0].height)}`);
+          log(`${tag}: у «Баланса» самое крупное число`, hero.querySelector('.hero-num').getBoundingClientRect().height > others[0].height * 0.35 && hero.querySelector('.hero-num').getBoundingClientRect().height > d.querySelector('.kpi--wide .hero-num').getBoundingClientRect().height + 10);
+        } else {
+          log(`${tag}: баланс крупнее двух соседей и стоит с ними в одном ряду`, others.every((r) => near(r.top, hr.top, 1) && r.width < hr.width) && hr.height >= Math.max(...others.map((r) => r.height)) - 1, `баланс ${Math.round(hr.width)}×${Math.round(hr.height)}, остальные ${Math.round(others[0].width)}`);
+          log(`${tag}: у «Баланса» число крупнее, чем у соседей`, hero.querySelector('.hero-num').getBoundingClientRect().height > d.querySelector('.kpi:not(.kpi--hero) .hero-num').getBoundingClientRect().height + 8);
+        }
+        const cards = MODE === 'pro' ? [['.t-bal', 'Обзор баланса'], ['.t-up', 'Платежи'], ['.t-save', 'Правило Аркада']] : [['.t-up', 'Платежи']];
+        cards.forEach(([sel, n]) => { const b = box(d, sel); if (b) { const v = voidBelow(b.el); log(`${tag}: «${n}» без пустоты внизу`, v <= VOID_MAX && v >= -2, `${v}px`); } });
+        if (w >= 1100 && MODE === 'pro') {
+          const bal = box(d, '.t-bal'), up = box(d, '.t-up');
+          log(`${tag}: «Обзор баланса» и «Платежи» рядом, одной высоты`, near(bal.r.top, up.r.top) && near(bal.r.height, up.r.height, 2) && up.r.left > bal.r.right, `${Math.round(bal.r.height)} / ${Math.round(up.r.height)}`);
+        }
+      }
+      // первый экран компьютера (1440×900): плитки и платежи видны без прокрутки
+      await setWidth(app, 1440);
+      app.doc.querySelector('#scroller').scrollTop = 0;
+      const up = box(app.doc, '.t-up');
+      // плашка «демо-данные» добавляет строку сверху — её высоту не считаем
+      const demo = box(app.doc, '.demo-note');
+      const extra = demo ? demo.r.height + parseFloat(getComputedStyle(app.doc.querySelector('.page')).rowGap || 0) : 0;
+      log(MODE === 'pro' ? '1440×900: плитки целиком и начало «Платежей» в первом экране' : '1440×900: плитки и «Платежи» целиком в первом экране', !!up && box(app.doc, '.kpis').r.bottom <= 900 && (MODE === 'pro' ? up.r.top < 900 - 120 : up.r.bottom <= 900 + extra + 1), up ? `низ «Платежей» ${Math.round(up.r.bottom)}px${extra ? ` (плашка демо ${Math.round(extra)}px)` : ''}` : 'нет');
+      app.fr.remove();
+    }
+
+    /* ===== 2. Нагрузка: чипы и строки одной высоты, карусель, ограниченные списки ===== */
+    head('Нагрузка · чипы, строки, карусели');
+    {
+      const app = await boot(1440);
+      await load(app, 'demo');
+      await go(app, 'load');
+      for (const w of [390, 768, 1100, 1440]) {
+        await setWidth(app, w);
+        const d = app.doc;
+        const chips = [...d.querySelectorAll('.chip--btn')].map((c) => c.getBoundingClientRect().height);
+        if (MODE === 'minimum') log(`${w}px: в Mini фильтра по категориям нет`, chips.length === 0, `${chips.length} шт.`);
+        else log(`${w}px: все чипы категорий одной высоты`, chips.length > 0 && Math.max(...chips) - Math.min(...chips) < 0.5, `${Math.min(...chips)}–${Math.max(...chips)}px, ${chips.length} шт.`);
+        const rows = [...d.querySelectorAll('.t-debts .row, .t-obs .row')].map((c) => c.getBoundingClientRect().height);
+        log(`${w}px: строки «Долгов» и «Обязательств» одной высоты`, rows.length > 0 && Math.max(...rows) - Math.min(...rows) < 0.5, `${Math.min(...rows)}–${Math.max(...rows)}px, ${rows.length} шт.`);
+        const bleeds = [...d.querySelectorAll('.hs--bleed')].map((h) => { const c = h.closest('.card').getBoundingClientRect(), r = h.getBoundingClientRect(); return Math.max(Math.abs(r.left - c.left), Math.abs(r.right - c.right)); });
+        if (MODE === 'pro') log(`${w}px: карусель категорий тянется до краёв карточки`, bleeds.length > 0 && Math.max(...bleeds) <= 3, `отступ до края карточки ≤ ${Math.round(Math.max(...bleeds))}px`);
+      }
+      /* размытие у края карусели */
+      await setWidth(app, 390);
+      const hs = MODE === 'pro' ? [...app.doc.querySelectorAll('.hs')].filter((h) => h.firstElementChild.scrollWidth > h.firstElementChild.clientWidth + 2) : [];
+      if (MODE === 'pro') log('карусель категорий переполняется на 390px (есть что листать)', hs.length > 0, `${hs.length} шт.`);
+      for (const h of hs) {
+        const tr = h.firstElementChild;
+        tr.scrollLeft = 0; tr.dispatchEvent(new app.win.Event('scroll')); await sleep(120);
+        const after0 = app.win.getComputedStyle(h, '::after').opacity, before0 = app.win.getComputedStyle(h, '::before').opacity;
+        log('в начале: размытие справа есть, слева нет', h.classList.contains('has-right') && !h.classList.contains('has-left') && after0 === '1' && before0 === '0', `справа ${after0}, слева ${before0}`);
+        tr.scrollLeft = 99999; tr.dispatchEvent(new app.win.Event('scroll')); await sleep(120);
+        const afterE = app.win.getComputedStyle(h, '::after').opacity, beforeE = app.win.getComputedStyle(h, '::before').opacity;
+        log('в конце: размытие справа исчезло, слева появилось', !h.classList.contains('has-right') && h.classList.contains('has-left') && afterE === '0' && beforeE === '1', `справа ${afterE}, слева ${beforeE}`);
+        tr.scrollLeft = 0; tr.dispatchEvent(new app.win.Event('scroll'));
+      }
+      app.fr.remove();
+    }
+
+    /* ===== 3. Карточки со списками не растут вместе с данными ===== */
+    head('Списки · карточка не растёт с данными (40 против 120 записей)');
+    for (const [route, sel, label] of [['load', '.t-debts', 'Долги'], ['load', '.t-obs', 'Обязательства'], ['home', '.t-flow', 'Доходы и расходы'], ['goals', '.t-list', 'Цели'], ['plans', '.t-plist', 'Планы']]) {
+      for (const w of [390, 1440]) {
+        const app = await boot(w, w < 720 ? 844 : 900);
+        await load(app, 'big', 40); await go(app, route);
+        const area = () => (app.doc.querySelector(`${sel} .sbox`) || app.doc.querySelector(sel)).getBoundingClientRect().height;
+        const card = () => app.doc.querySelector(sel).getBoundingClientRect().height;
+        const a40 = area(), c40 = card();
+        await load(app, 'big', 120);
+        const a120 = area(), c120 = card();
+        log(`${w}px · «${label}»: список не растёт с данными`, near(a40, a120, 2), `${Math.round(a40)} → ${Math.round(a120)}px (было 40 записей, стало 120)`);
+        log(`${w}px · «${label}»: карточка целиком почти не меняется`, Math.abs(c40 - c120) <= 40, `${Math.round(c40)} → ${Math.round(c120)}px (разница — перенос подписи в шапке)`);
+        const view = app.doc.querySelector(`${sel} .sbox__view`);
+        log(`${w}px · «${label}»: список листается внутри, окно ≤ 68% экрана`, !!view && view.scrollHeight > view.clientHeight + 10 && view.clientHeight <= app.win.innerHeight * 0.68 + 14, view ? `окно ${Math.round(view.clientHeight)}px из ${view.scrollHeight}px` : 'нет списка');
+        app.fr.remove();
+      }
+    }
+
+    /* ===== 4. Добавили запись: страница не «уезжает» ===== */
+    head('Добавление записи не двигает страницу');
+    for (const w of [390, 1440]) {
+      const app = await boot(w, w < 720 ? 844 : 900);
+      await load(app, 'big', 40); await go(app, 'home');
+      const sc = app.doc.querySelector('#scroller');
+      const flow = app.doc.querySelector('.t-flow');
+      sc.scrollTop = flow.offsetTop - 40; sc.dispatchEvent(new app.win.Event('scroll')); await sleep(200);
+      const before = { st: sc.scrollTop, h: sc.scrollHeight, bal: app.doc.querySelector('.kpis').getBoundingClientRect().top, fl: flow.getBoundingClientRect().top };
+      app.FT.store.addExpense({ amount: 555, category: 'food', date: app.FT.u.today(), note: 'Новая' });
+      await sleep(400);
+      const after = { st: sc.scrollTop, h: sc.scrollHeight, bal: app.doc.querySelector('.kpis').getBoundingClientRect().top, fl: app.doc.querySelector('.t-flow').getBoundingClientRect().top };
+      log(`${w}px: положение страницы и высота не изменились`, near(before.st, after.st, 1) && near(before.h, after.h, 2) && near(before.fl, after.fl, 1), `прокрутка ${Math.round(before.st)}→${Math.round(after.st)}, высота ${Math.round(before.h)}→${Math.round(after.h)}`);
+      log(`${w}px: новая строка проявляется плавно`, !!app.doc.querySelector('.row--new'));
+      app.fr.remove();
+    }
+
+    /* ===== 5. Цели: карточка «Сколько у вас свободно» на уровне карточек целей ===== */
+    head('Цели · карточка «Сколько у вас свободно»');
+    {
+      const app = await boot(1440);
+      await load(app, 'demo'); await go(app, 'goals');
+      for (const w of [1100, 1440, 1920]) {
+        await setWidth(app, w);
+        const cap = app.doc.querySelector('.t-cap'), list = app.doc.querySelector('.t-list');
+        if (MODE === 'minimum') { log(`${w}px: в Mini карточки «Сколько у вас свободно» нет`, !cap); continue; }
+        log(`${w}px: верх карточки совпадает с верхом списка целей`, near(cap.getBoundingClientRect().top, list.getBoundingClientRect().top, 2), `${Math.round(cap.getBoundingClientRect().top - list.getBoundingClientRect().top)}px`);
+      }
+      app.fr.remove();
+    }
+
+    /* ===== 6. Поведение на телефоне (то, что ломалось в Telegram) ===== */
+    head('Телефон · настройки, клавиатура, стыковка прокрутки, очерёдность');
+    {
+      const app = await boot(390, 844);
+      const { win, doc, FT } = app;
+      const act = (name) => { const b = doc.createElement('button'); b.dataset.action = name; doc.body.appendChild(b); b.click(); b.remove(); };
+      await load(app, 'demo');
+
+      // 6.1 выбор из списка в «Настройках» не бросает страницу наверх
+      await go(app, 'settings');
+      const sc = doc.querySelector('#scroller');
+      sc.scrollTop = doc.querySelector('#h-money').closest('.card').offsetTop - 20; sc.dispatchEvent(new win.Event('scroll')); await sleep(150);
+      const y0 = sc.scrollTop;
+      const sel = doc.querySelector('select[name="saveRate"]'); sel.value = '15'; sel.dispatchEvent(new win.Event('change', { bubbles: true })); await sleep(350);
+      log('настройки: выбор «Себе с дохода» не бросает страницу наверх', y0 > 300 && near(sc.scrollTop, y0, 2), `прокрутка ${Math.round(y0)} → ${Math.round(sc.scrollTop)}`);
+      log('настройки: «+» не перекрывает кнопку «Сохранить» (его там нет)', win.getComputedStyle(doc.querySelector('#fab')).display === 'none');
+
+      // 6.2 клавиатура: шторка и страница поднимаются над ней, поле видно
+      const fake = (h) => Object.defineProperty(win.visualViewport, 'height', { configurable: true, get: () => h });
+      fake(520);
+      act('qa-ob'); await sleep(500);
+      const note = doc.querySelector('#sheet-body input[name="note"]');
+      note.focus(); note.dispatchEvent(new win.FocusEvent('focusin', { bubbles: true })); await sleep(800);
+      const panel = doc.querySelector('.sheet__panel').getBoundingClientRect(), fr = note.closest('.field').getBoundingClientRect(), body = doc.querySelector('#sheet-body').getBoundingClientRect();
+      log('клавиатура: шторка стоит над клавиатурой', near(panel.bottom, 520, 2), `низ шторки ${Math.round(panel.bottom)}, клавиатура с 520`);
+      log('клавиатура: нижнее поле шторки докручено в видимую часть', fr.top >= body.top - 1 && fr.bottom <= Math.min(body.bottom, 520) + 1, `поле ${Math.round(fr.top)}–${Math.round(fr.bottom)}`);
+      log('клавиатура: пока поле в фокусе, панель и «+» спрятаны', doc.body.classList.contains('kbd-open'));
+      doc.querySelector('#sheet-x').click(); await sleep(600);
+      log('клавиатура: шторка закрылась — панель и «+» вернулись (класс не залипает)', !doc.body.classList.contains('kbd-open') && doc.documentElement.style.getPropertyValue('--kb') === '0px');
+      delete win.visualViewport.height;
+
+      // 6.3 «стыковка» прокрутки: список дошёл до края — дальше едет страница, и обратно
+      await go(app, 'home');
+      const flow = doc.querySelector('.t-flow'); sc.scrollTop = flow.offsetTop - 20; await sleep(120);
+      const view = doc.querySelector('.t-flow .sbox__view');
+      const fire = (type, y) => { const t = new win.Touch({ identifier: 1, target: view, clientX: 200, clientY: y }); view.dispatchEvent(new win.TouchEvent(type, { touches: type === 'touchend' ? [] : [t], targetTouches: type === 'touchend' ? [] : [t], changedTouches: [t], bubbles: true, cancelable: true })); };
+      view.scrollTop = 120; let a = sc.scrollTop;
+      fire('touchstart', 400); fire('touchmove', 370); fire('touchmove', 330);
+      log('стыковка: в середине списка листается список, страница стоит', near(sc.scrollTop, a, 1));
+      fire('touchend', 330);
+      view.scrollTop = view.scrollHeight; a = sc.scrollTop;
+      const atEnd = () => sc.scrollTop >= sc.scrollHeight - sc.clientHeight - 1;   // ниже списка страницы нет (Mini) — тянуть некуда
+      fire('touchstart', 400); fire('touchmove', 370); fire('touchmove', 330); const down = sc.scrollTop - a;
+      log('стыковка: список в самом низу — палец тянет страницу вниз', down > 40 || (down >= 0 && atEnd()), `страница сдвинулась на ${Math.round(down)}px${atEnd() ? ' (страница уже в самом низу)' : ''}`);
+      fire('touchend', 330); await sleep(30);
+      view.scrollTop = 0; a = sc.scrollTop;
+      fire('touchstart', 300); fire('touchmove', 330); fire('touchmove', 380); const up = a - sc.scrollTop;
+      log('стыковка: список в самом верху — палец тянет страницу вверх', up > 40, `страница сдвинулась на ${Math.round(up)}px`);
+      fire('touchend', 380);
+      const wheel = new win.WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true }); view.scrollTop = view.scrollHeight; a = sc.scrollTop; view.dispatchEvent(wheel);
+      log('стыковка: колесо мыши на краю списка листает страницу', wheel.defaultPrevented && (near(sc.scrollTop - a, 100, 2) || atEnd()));
+
+      // 6.4 «Ещё N» докручивает список сама (без CSS smooth, который в WebView замирает)
+      view.scrollTop = 0; doc.querySelector('.t-flow .sbox__more').click(); await sleep(700);
+      log('«Ещё N» докручивает список на экран вниз и не застревает', view.scrollTop > view.clientHeight * 0.7, `прокрутка ${Math.round(view.scrollTop)} из ${Math.round(view.clientHeight)}`);
+
+      // 6.5 шапка карточки «Цели» на телефоне (в Mini целей на Главной нет)
+      if (MODE === 'pro') {
+      sc.scrollTop = doc.querySelector('.t-goals').offsetTop; await sleep(100);
+      const goals = doc.querySelector('.t-goals'), side = goals.querySelector('.gh__side').getBoundingClientRect(), gr = goals.getBoundingClientRect();
+      const pills = [...goals.querySelectorAll('.card__head .pill')];
+      log('цели на главной: плашка статуса одна и под подписью, кнопка справа не выезжает', pills.filter((p) => win.getComputedStyle(p).display !== 'none').length === 1 && side.right <= gr.right && side.left > gr.left + gr.width * 0.45, `видимых плашек: ${pills.filter((p) => win.getComputedStyle(p).display !== 'none').length}`);
+      }
+
+      // 6.6 тост закрывается нажатием, «Отменить» работает
+      let undone = false;
+      FT.ui.toast('Проверка', { action: { label: 'Отменить', onClick: () => { undone = true; } }, ms: 30000 });
+      FT.ui.toast('Без кнопки', { ms: 30000 }); await sleep(100);
+      const ts = [...doc.querySelectorAll('.toast')];
+      ts[1].click(); await sleep(350);
+      log('тост: нажатие на окошко закрывает его', doc.querySelectorAll('.toast').length === 1);
+      ts[0].querySelector('button').click(); await sleep(350);
+      log('тост: кнопка «Отменить» работает и тоже закрывает', undone && doc.querySelectorAll('.toast').length === 0);
+      app.fr.remove();
+    }
+
+    /* ===== 7. План: очерёдность вместо методов ===== */
+    /* ===== 6b. Планы: ничего не вылезает, «✓» — удобная кнопка, длинные названия переносятся ===== */
+    head('Планы · раскладка');
+    for (const w of [320, 360, 390, 768, 1440]) {
+      const app = await boot(w, w < 720 ? 844 : 900);
+      await load(app, 'demo');
+      app.FT.store.upsertPlan({ name: 'Очень длинное название покупки, которое точно не поместится в одну строку на телефоне', price: 123456789, category: 'p_home' });
+      app.FT.store.upsertPlan({ name: 'Без цены', price: 0 });
+      app.FT.app.render({ animate: false });
+      await go(app, 'plans');
+      const { doc, win } = app;
+      const sc = doc.querySelector('#scroller');
+      log(`${w}px: нет горизонтальной прокрутки`, sc.scrollWidth <= w + 1, `scrollWidth ${sc.scrollWidth}`);
+      const buys = [...doc.querySelectorAll('.prow__buy')];
+      log(`${w}px: у каждой покупки кнопка «Куплено» не меньше 44 px`, buys.length >= 4 && buys.every((b) => b.offsetWidth >= 44 && b.offsetHeight >= 44), `${buys.length} шт.`);
+      const card = doc.querySelector('.t-plist').getBoundingClientRect();
+      const out = [...doc.querySelectorAll('.t-plist .prow, .t-plist .row')].filter((r) => { const b = r.getBoundingClientRect(); return b.right > card.right + 1 || b.left < card.left - 1; });
+      log(`${w}px: строки не выходят за карточку`, !out.length, out.length ? `${out.length} вылезли` : '');
+      const longRow = [...doc.querySelectorAll('.prow')].find((r) => r.textContent.includes('Очень длинное'));
+      log(`${w}px: длинное название переносится, сумма и «✓» на месте`, !!longRow && longRow.scrollWidth <= longRow.clientWidth + 1);
+      const sum = doc.querySelector('.t-psum');
+      log(`${w}px: сводка и бюджет на месте`, !!sum && !!sum.querySelector('[data-action="plans-budget"]') && !/NaN|undefined|Infinity/.test(sum.textContent), sum ? '' : 'нет сводки');
+      app.fr.remove();
+    }
+    if (MODE === 'minimum') {   // в Pro разделов семь — у него своя нижняя панель
+      const app = await boot(320, 640);
+      await load(app, 'demo'); await go(app, 'plans');
+      const tabs = [...app.doc.querySelectorAll('#tabbar a')];
+      const tb = app.doc.querySelector('#tabbar');
+      const active = app.doc.querySelector('#tabbar a[aria-current="page"]');
+      log('320px: четыре раздела в нижней панели, каждый ≥ 44 px, подпись активного видна целиком', tabs.length === 4 && tabs.every((a) => a.offsetWidth >= 44) && tb.scrollWidth <= tb.clientWidth + 1 && active && active.scrollWidth <= active.clientWidth + 1, tabs.map((a) => a.offsetWidth).join(' / '));
+      app.fr.remove();
+    }
+
+    /* ===== 6a. Переключатель версии «Mini | Pro» в шапке ===== */
+    head('Шапка · переключатель версии');
+    const PRO_ON = await (async () => { const a = await boot(390, 700); const on = a.FT.mode.PRO_ON; a.fr.remove(); return on; })();
+    if (!PRO_ON) {
+      for (const w of [320, 390, 1440]) {
+        const app = await boot(w, 700);
+        const { doc } = app;
+        const kids = [...doc.querySelectorAll('.topbar > *')].filter((e) => e.offsetParent);
+        const tops = kids.map((e) => e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2);
+        const right = Math.max(...kids.map((e) => e.getBoundingClientRect().right));
+        log(`${w}px: Pro выключен — переключателя версий нет, шапка в одну строку`, !doc.querySelector('#mode-switch') && Math.max(...tops) - Math.min(...tops) < 4 && right <= doc.querySelector('.topbar').getBoundingClientRect().right + 1);
+        app.fr.remove();
+      }
+    } else {
+      const other = MODE === 'pro' ? 'minimum' : 'pro';
+      for (const w of [320, 360, 390, 768, 1050, 1280, 1440, 1920]) {
+        const app = await boot(w, 700);
+        const { doc } = app;
+        const sw = doc.querySelector('#mode-switch');
+        const r = sw.getBoundingClientRect();
+        const kids = [...doc.querySelectorAll('.topbar > *')].filter((e) => e.offsetParent);
+        const tops = kids.map((e) => e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2);
+        const right = Math.max(...kids.map((e) => e.getBoundingClientRect().right));
+        const btns = [...sw.querySelectorAll('button')];
+        log(`${w}px: «Mini | Pro» в одну строку с кнопками шапки, ничего не выходит за край`, btns.map((b) => b.textContent).join('|') === 'Mini|Pro' && Math.max(...tops) - Math.min(...tops) < 4 && right <= doc.querySelector('.topbar').getBoundingClientRect().right + 1 && doc.querySelector('#scroller').scrollWidth <= w, `${Math.round(r.width)}px`);
+        log(`${w}px: нажата текущая версия`, sw.querySelector('[aria-pressed="true"]').dataset.mode === MODE);
+        const nav = doc.querySelector('#nav');
+        if (nav.offsetParent) log(`${w}px: верхнее меню не наезжает на переключатель и кнопки`, nav.getBoundingClientRect().left >= r.right + 4 && nav.getBoundingClientRect().right <= doc.querySelector('.topbar__actions').getBoundingClientRect().left - 4 && nav.scrollWidth <= nav.clientWidth + 1);
+        app.fr.remove();
+      }
+      // нажатие: другая версия открывается на том же разделе; выбор запоминается
+      const had = localStorage.getItem('arkad:mode');
+      const app = await boot(390, 844);
+      await go(app, 'load');
+      app.doc.querySelector(`#mode-switch [data-mode="${other}"]`).click();
+      await new Promise((res) => { app.fr.onload = res; setTimeout(res, 3000); });
+      const win2 = app.fr.contentWindow;
+      for (let i = 0; i < 60 && !(win2.FT && win2.FT.app); i++) await sleep(50);
+      await sleep(300);
+      log(`нажатие «${other === 'pro' ? 'Pro' : 'Mini'}»: открылась другая версия на том же разделе («Нагрузка»)`, win2.FT.mode.id() === other && win2.FT.app.route() === 'load', `${win2.FT.mode.id()} · ${win2.FT.app.route()}`);
+      log('выбор версии запомнен', localStorage.getItem('arkad:mode') === other);
+      if (had == null) localStorage.removeItem('arkad:mode'); else localStorage.setItem('arkad:mode', had);
+      app.fr.remove();
+    }
+
+    head(MODE === 'pro' ? 'План · очерёдность кнопками, методов нет' : 'Mini · Главная, Нагрузка, Цели и Планы');
+    if (MODE === 'minimum') {
+      const app = await boot(390, 844);
+      const tabs = [...app.doc.querySelectorAll('#tabbar a')].map((a) => a.dataset.route);
+      log('нижняя панель: четыре раздела, «Планы» — после «Целей»', tabs.join(',') === 'home,load,goals,plans', tabs.join(','));
+      log('экранов Pro в сборке нет или они не открываются', !app.FT.mode.has('plan') && !app.FT.mode.has('analytics') && !app.FT.mode.has('notes'));
+      await go(app, 'plan');
+      log('адрес «Плана» открывает Главную', app.FT.app.route() === 'home');
+      const w = app.doc.querySelectorAll('#tabbar a');
+      const tb = app.doc.querySelector('#tabbar');
+      log('вкладки помещаются в панель, в каждую легко попасть пальцем (≥ 44 px)', [...w].every((a) => a.offsetWidth >= 44 && a.offsetHeight >= 44) && tb.scrollWidth <= tb.clientWidth + 1, [...w].map((a) => a.offsetWidth).join(' / '));
+      app.fr.remove();
+    } else {
+      const app = await boot(390, 844);
+      const { win, doc, FT } = app;
+      await load(app, 'demo'); await go(app, 'plan');
+      const names = () => [...doc.querySelectorAll('.order__row b')].map((b) => b.textContent);
+      log('блока методов и переключателя «Методы» на экране нет', !doc.querySelector('#pl-methods') && !doc.querySelector('[data-action="plan-chart"]') && !doc.querySelector('input[name="method"]'));
+      const before = names();
+      log('очерёдность: у каждого долга кнопки «выше / ниже», у крайних одна отключена', doc.querySelectorAll('[data-action="plan-move"]').length === before.length * 2 && doc.querySelector('[data-dir="up"]').disabled && doc.querySelectorAll('[data-dir="down"]')[before.length - 1].disabled);
+      log('очерёдность: по умолчанию дорогой долг первым, кнопки «Сбросить» нет', !doc.querySelector('[data-action="plan-order-reset"]'));
+      doc.querySelector('[data-action="plan-move"][data-dir="down"]').click(); await sleep(250);
+      const after = names();
+      log('очерёдность: «ниже» меняет порядок и запоминает его', after[0] === before[1] && after[1] === before[0] && FT.store.get().settings.debtOrder.length === before.length);
+      log('очерёдность: появляется «Сбросить»; она возвращает рекомендуемый порядок', !!doc.querySelector('[data-action="plan-order-reset"]'));
+      doc.querySelector('[data-action="plan-order-reset"]').click(); await sleep(250);
+      log('очерёдность: после «Сбросить» порядок как был', names().join('|') === before.join('|') && !doc.querySelector('[data-action="plan-order-reset"]'));
+      app.fr.remove();
+    }
+
+    /* ===== 8. Подсказка графика, пустые кнопки, отступ, источники дохода ===== */
+    head('Телефон · подсказка графика, пустое состояние, источники дохода');
+    {
+      const app = await boot(390, 844);
+      const { win, doc, FT } = app;
+      await load(app, 'demo'); await go(app, 'home');
+      const sc = doc.querySelector('#scroller');
+
+      if (MODE === 'pro') {
+      // 8.2 отступ между «Указать свои обычные траты» и предупреждением
+      FT.store.setSettings({ monthlySpend: 400000 });                    // расходы выше дохода — появляется предупреждение под кнопкой, как у пользователя
+      await go(app, 'goals');
+      const edit = doc.querySelector('.cap__edit'), note = doc.querySelector('.cap__edit + .gnote');
+      log('карточка «Сколько у вас свободно»: между кнопкой и предупреждением есть воздух', !!edit && !!note && note.getBoundingClientRect().top - edit.getBoundingClientRect().bottom >= 16, note ? `${Math.round(note.getBoundingClientRect().top - edit.getBoundingClientRect().bottom)}px` : 'нет предупреждения');
+      FT.store.setSettings({ monthlySpend: 0 });
+      }
+
+      // 8.3 пустое состояние: «Доход» и «Расход» рядом, а не друг под другом
+      await load(app, 'empty'); await go(app, 'home');
+      const bs = [...doc.querySelectorAll('.t-flow .empty .cluster .btn')].map((b) => b.getBoundingClientRect());
+      log('пустая карточка «Доходы и расходы»: две кнопки на одной линии', bs.length === 2 && near(bs[0].top, bs[1].top, 1) && bs[1].left > bs[0].right - 1, bs.length === 2 ? `верх ${Math.round(bs[0].top)} / ${Math.round(bs[1].top)}` : `кнопок ${bs.length}`);
+      log('пустая карточка: кнопки не выходят за карточку', bs.length === 2 && bs[1].right <= doc.querySelector('.t-flow').getBoundingClientRect().right);
+
+      // 8.4 источники дохода
+      const t = FT.u.today();
+      const st0 = datasets.demo(FT);
+      st0.incomeSources = [
+        { id: 'a', name: 'Проект 1', amount: 30000, day: 20, active: true, note: '', createdAt: '2026-01-01' },
+        { id: 'b', name: 'Проект 2', amount: 30000, day: 20, active: true, note: '', createdAt: '2026-01-01' },
+        { id: 'c', name: 'Проект 3', amount: 30000, day: 20, active: true, note: '', createdAt: '2026-01-01' },
+        { id: 'd', name: 'Проект 4', amount: 20000, day: 1, active: true, note: '', createdAt: '2026-01-01' },
+      ];
+      st0.settings.monthlyIncome = 0; st0.settings.payDays = [];
+      FT.store.replace(st0); FT.app.render({ animate: false }); await sleep(80);
+      await go(app, 'settings');
+      log('настройки: источники дохода показаны, сумма и дни выплат собраны из них', !!doc.querySelector('#h-src') && /110\s?000/.test(doc.querySelector('#h-src').closest('.card').textContent) && /1-го и 20-го/.test(doc.querySelector('#h-src').closest('.card').textContent));
+      log('настройки: поля «Доход в месяц» и «Дни зарплаты» заменены пояснением', !doc.querySelector('input[name="monthlyIncome"]') && !doc.querySelector('input[name="payDays"]') && !!doc.querySelector('input[name="monthlySpend"]'));
+      if (FT.mode.has('analytics')) {
+        await go(app, 'analytics');
+        log('аналитика: есть «Денежный поток» и «Откуда приходят деньги»', !!doc.querySelector('.t-cf .cf-row') && !!doc.querySelector('.t-src .src'));
+      }
+      await go(app, 'home');
+      log('главная: ожидаемые доходы стоят в одном списке с платежами', /поступления/.test(doc.querySelector('#h-up').textContent) && !!doc.querySelector('.t-up [data-action="income-event"]'));
+      // «Записать» подставляет сумму, дату и источник
+      const btn = doc.querySelector('.t-up [data-action="income-event"]');
+      const ev = FT.sel.incomeEvents(FT.store.get(), t).find((e) => e.date === btn.dataset.id);
+      btn.click(); await sleep(500);
+      const amount = doc.querySelector('#sheet-body input[name="amount"]').value.replace(/\s/g, '');
+      log('«Записать»: сумма и дата поступления подставлены в форму дохода', Number(amount) === ev.remaining && !!doc.querySelector('#sheet-body input[name="date"]').value);
+      doc.querySelector('#sheet-x').click(); await sleep(500);
+      app.fr.remove();
+    }
+    /* ===== 10. Одна диаграмма — колесо: полос, дуг и переключателя «график ↔ колесо» нет ===== */
+    head('Диаграммы · только колесо');
+    for (const w of [390, 1440]) {
+      const app = await boot(w, w < 720 ? 844 : 900);
+      await load(app, 'demo');
+      for (const route of ['home', 'load', 'analytics', 'plan'].filter((r) => app.FT.mode.has(r))) {
+        await go(app, route);
+        const old = app.doc.querySelectorAll('[data-action="chart-view"], [data-flow], [data-line], .ticks, .gauge, .split').length;
+        log(`${w}px · «${route}»: переключателя вида и старых графиков нет`, old === 0, `${old} шт.`);
+        const donuts = [...app.doc.querySelectorAll('.donut')];
+        const need = MODE === 'minimum' && route === 'home' ? 0 : 1;        // главная Mini — только плитки, платежи и операции
+        log(`${w}px · «${route}»: колесо на месте`, donuts.length >= need && donuts.every((d) => d.querySelector('.donut__arc')), `${donuts.length} шт.`);
+        const d0 = donuts[0];
+        if (d0) {
+          const before = d0.querySelector('.donut__sub').textContent;
+          d0.querySelector('.donut__key').click(); await sleep(120);
+          log(`${w}px · «${route}»: касание строки легенды показывает долю в центре`, d0.querySelector('.donut__sub').textContent !== before && d0.classList.contains('has-active'));
+        }
+      }
+      app.fr.remove();
+    }
+
+    /* ===== 11. Плитки-показатели: сумма и плашка друг под другом (высота не зависит от ширины) ===== */
+    head('Плитки · одинаковая раскладка на любой ширине');
+    {
+      const app = await boot(1440);
+      await load(app, 'demo'); await go(app, 'home');
+      for (const w of [320, 390, 844, 1440]) {
+        await setWidth(app, w);
+        const bad = [...app.doc.querySelectorAll('.home .kpi')].filter((t) => {
+          const v = t.querySelector('.kpi__value, .hero-num'), p = t.querySelector('.kpi__pill');
+          return p && v && p.getBoundingClientRect().top < v.getBoundingClientRect().bottom - 1;
+        });
+        log(`${w}px: у каждой плитки плашка под суммой`, bad.length === 0, `нарушений ${bad.length}`);
+      }
+      app.fr.remove();
+    }
+
+    /* ===== 12. Mini: нижняя панель — равные доли; «Платежи» и «Операции» одной высоты ===== */
+    if (MODE === 'minimum') {
+      head('Mini · нижняя панель и пара плашек');
+      for (const w of [320, 360, 390, 430]) {
+        const app = await boot(w, 800);
+        await load(app, 'demo');
+        for (const route of ['home', 'load', 'goals', 'plans']) {
+          await go(app, route);
+          const bar = app.doc.querySelector('#tabbar').getBoundingClientRect();
+          const links = [...app.doc.querySelectorAll('#tabbar a')];
+          const tabs = links.map((a) => a.getBoundingClientRect());
+          const n = tabs.length;
+          const widths = tabs.map((r) => r.width);
+          const centers = tabs.map((r) => r.left + r.width / 2 - bar.left);
+          // равные доли, расставлены симметрично; подписи видны у всех и не обрезаны
+          const ok = widths.every((x) => near(x, widths[0], 1.5)) && centers.every((c, i) => near(c + centers[n - 1 - i], bar.width, 2))
+            && links.every((a) => { const sp = a.querySelector('span'); return sp && sp.offsetWidth > 0 && sp.scrollWidth <= a.clientWidth + 1; });
+          log(`${w}px · «${route}»: ${n} кнопки одной ширины, по центрам своих долей, подписи целиком`, ok, `ширины ${widths.map(Math.round).join('/')}, центры ${centers.map(Math.round).join('/')}`);
+        }
+        app.fr.remove();
+      }
+      const app = await boot(1440);
+      await load(app, 'demo'); await go(app, 'home');
+      for (const w of [1100, 1440, 1920]) {
+        await setWidth(app, w);
+        const a = box(app.doc, '.t-up'), b = box(app.doc, '.t-recent');
+        log(`${w}px: «Платежи» и «Последние операции» — одной высоты и на одной линии`, near(a.r.top, b.r.top, 1) && near(a.r.height, b.r.height, 1.5), `${Math.round(a.r.height)} / ${Math.round(b.r.height)}px`);
+      }
+      app.fr.remove();
+    }
+
+    /* ===== 12a. Форма обязательства: «Раз в год» + ошибка в «Числе платежа» — «Месяц» остаётся на одной линии ===== */
+    head('Форма обязательства · поля в ряд');
+    {
+      const app = await boot(390, 844);
+      const { doc, win } = app;
+      await load(app, 'demo'); await go(app, 'load');
+      const b = doc.createElement('button'); b.dataset.action = 'qa-ob'; doc.body.appendChild(b); b.click(); b.remove(); await sleep(500);
+      doc.querySelector('#sheet-body input[name="period"][value="yearly"]').click(); await sleep(250);
+      const setV = (n, v) => { const e = doc.querySelector(`#sheet-body input[name="${n}"]`); e.value = v; e.dispatchEvent(new win.Event('input', { bubbles: true })); };
+      setV('amount', '1000'); setV('name', 'Проверка'); setV('dueDay', '0');          // форма показывает ошибки по очереди: сначала сумма и название — заполняем
+      doc.querySelector('#sheet-form').requestSubmit(); await sleep(400);
+      const err = doc.querySelector('#sheet-body [data-field="dueDay"] .field__error');
+      const dayBox = doc.querySelector('#sheet-body [data-field="dueDay"] .field__control').getBoundingClientRect();
+      const monthBox = doc.querySelector('#sheet-body select[name="dueMonth"]').closest('.field__control, .field').getBoundingClientRect();
+      log('ошибка под «Числом платежа» показана', !!err && err.textContent.trim().length > 0 && err.getBoundingClientRect().height > 0);
+      const lblDay = doc.querySelector('#sheet-body [data-field="dueDay"] .field__label').getBoundingClientRect().top;
+      const lblMonth = doc.querySelector('#sheet-body [data-field="dueMonth"] .field__label').getBoundingClientRect().top;
+      log('«Месяц» стоит на одной линии с «Числом платежа» (подписи на одной высоте)', near(lblDay, lblMonth, 1.5), `${Math.round(lblDay)} / ${Math.round(lblMonth)}px`);
+      doc.querySelector('#sheet-x').click(); await sleep(500);
+      app.fr.remove();
+    }
+
+    /* ===== 13. Приложение открывается на Главной ===== */
+    head('Открытие · всегда Главная');
+    {
+      const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:-20000px;width:390px;height:800px'; document.body.appendChild(fr);
+      const src = await appPage();
+      await new Promise((res) => { fr.onload = res; fr.src = `${src}#/load`; });
+      for (let i = 0; i < 100 && !(fr.contentWindow.FT && fr.contentWindow.FT.app); i++) await sleep(50);
+      await sleep(500);
+      log('адрес с «#/load» при открытии даёт Главную', fr.contentWindow.FT.app.route() === 'home', fr.contentWindow.FT.app.route());
+      fr.remove();
+    }
+
+    /* ===== 9. Прокрутка длинного списка не перестраивает страницу на каждом шаге ===== */
+    head('Прокрутка списков · без лишней работы в каждом кадре');
+    {
+      const app = await boot(390, 844);
+      const { doc, FT } = app;
+      const st = datasets.demo(FT);
+      const ym = FT.u.today().slice(0, 7);
+      for (let i = 0; i < 150; i++) st.transactions.push({ id: `lz${i}`, type: 'expense', amount: 100 + i, date: `${ym}-${String(1 + (i % 15)).padStart(2, '0')}`, category: 'food', note: `Строка ${i}`, createdAt: i });
+      FT.store.replace(st); FT.app.render({ animate: false }); await sleep(200);
+      const box = [...doc.querySelectorAll('.sbox')].find((b) => b.firstElementChild.scrollHeight > b.firstElementChild.clientHeight + 50);
+      if (!box) log('длинный список на Главной найден', false);
+      else {
+        const view = box.firstElementChild;
+        let muts = 0;
+        const mo = new app.win.MutationObserver((l) => { muts += l.length; });
+        mo.observe(doc.body, { subtree: true, childList: true, attributes: true, characterData: true });
+        for (let i = 1; i <= 60; i++) { view.scrollTop = i * 12; view.dispatchEvent(new app.win.Event('scroll')); }
+        await sleep(60); mo.disconnect();
+        // «Ещё N» законно меняется, когда под окном становится на строку меньше (~раз в 68 px); раньше — на каждом шаге (61 из 60)
+        log('60 шагов прокрутки — страница меняется не на каждом шаге (меньше 30 изменений)', muts < 30, `${muts}`);
+        log('строки длинного списка рисуются лениво (content-visibility)', app.win.getComputedStyle(view.querySelector('.row[data-action="open-tx"]')).contentVisibility === 'auto');
+      }
+      app.fr.remove();
+    }
+  } catch (e) {
+    log('тест не доехал до конца', false, String(e && e.stack || e));
+  } finally {
+    restore();
+  }
+  const bad = results.filter((r) => !r.ok).length;
+  const s = document.getElementById('summary');
+  s.className = bad ? 'bad' : 'ok';
+  s.textContent = `${MODE === 'pro' ? 'Pro' : 'Mini'} · ${bad ? `Есть ошибки: ${bad} из ${results.length}` : `Всё в порядке: ${results.length} проверок`}`;
+  window.__layout = { total: results.length, failed: bad, results };
+  document.title = bad ? 'FAIL — Arkad layout' : 'OK — Arkad layout';
+})();
+</script>
+</body>
+</html>
