@@ -717,7 +717,6 @@
       cf.missed.forEach((e) => items.push({ id: `cash-missed-${e.date}`, tone: 'info', icon: 'bell', title: `Доход ${dm(e.date)} не записан`, text: `Ждали ${m(e.remaining, { decimals: 0 })}. Если деньги пришли — запишите, и прогноз станет точнее.`, action: { label: 'Записать', act: 'income-event', id: e.date } }));
     }
     if (FT.goals) items.push(...FT.goals.insights(st, today));
-    if (FT.wishes) items.push(...FT.wishes.insights(st, today));
     const sav = S.savings(st, today);
     const needs = S.monthlyNeeds(st, today);
     if (needs > 0 && sav < needs) {

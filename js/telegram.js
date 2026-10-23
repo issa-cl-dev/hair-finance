@@ -33,7 +33,7 @@
     s.onload = () => resolve(true);
     s.onerror = () => resolve(false);
     document.head.appendChild(s);
-    setTimeout(() => resolve(!!(window.Telegram && window.Telegram.WebApp)), 2000);
+    setTimeout(() => resolve(!!(window.Telegram && window.Telegram.WebApp)), 1200);
   });
 
   const at = (v) => !!(tg.app && tg.app.isVersionAtLeast && tg.app.isVersionAtLeast(v));

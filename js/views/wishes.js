@@ -215,7 +215,6 @@
     const from = idx(el.parentElement.querySelector('[aria-pressed="true"]') || el, '[data-c]');
     slide(el, from, idx(el, '[data-c]'), () => { local.cat = el.dataset.c; });
   });
-  ui.on('open-wishes', () => FT.views.goals.openWishes());
 
   FT.wishView = wishView;
 })(window.FT = window.FT || {});

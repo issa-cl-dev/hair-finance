@@ -42,7 +42,6 @@
         ${tile('qa-goal', 'flag', 'Новая цель', 'iPad, поездка, ремонт', 'slate')}
         ${hasGoals ? tile('qa-goal-add', 'target', 'Взнос в цель', 'Отложить на мечту', 'slate') : ''}
         ${FT.mode.has('plans') ? tile('qa-plan', 'list', 'План покупки', 'Футболка, протеин, пальто', 'slate') : ''}
-        ${tile('qa-wish', 'gift', 'Новая хотелка', 'Список желаний и награды', 'slate')}
       </div>`,
     });
   };

@@ -269,7 +269,6 @@
       FT.u.setCurrency(store.get().settings.currency);
       if (themeDirty) { themeDirty = false; FT.theme.apply(); }
       render({ animate: false });
-      if (FT.wishes) FT.wishes.notifyEarned();
     });
   };
 
@@ -416,6 +415,16 @@
     else if (acc < -14) setFabAway(false);
   }, { passive: true });
 
+  /* Нажатие на значок раздела, в котором уже находишься, — прокрутка страницы к началу. */
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[data-route], a.brand');
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const id = a.dataset.route || 'home';
+    if (id !== current) return;
+    e.preventDefault();
+    scroller.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
+  });
+
   /* ---------- старт ---------- */
   const boot = async () => {
     u.setCurrency(store.get().settings.currency);
@@ -432,10 +441,11 @@
     $('#boot') && $('#boot').remove();
     go();
     scroller.focus({ preventScroll: true });   // на компьютере: стрелки и «пробел» листают сразу
-    if (FT.wishes) setTimeout(FT.wishes.notifyEarned, 900);
     if (!store.get().settings.onboarded) setTimeout(() => FT.forms.onboarding(), 450);
   };
 
   FT.app = { render, go: (id) => { location.hash = `#/${id}`; }, syncBack, route: () => current, lastScreen: () => lastScreen };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  /* Не ждём DOMContentLoaded: он наступает только после всех отложенных скриптов, в том числе чужих (счётчик Cloudflare
+     на медленной сети тормозил запуск на секунды). app.js стоит в конце <body>, вся разметка выше уже готова. */
+  if (document.readyState === 'loading') setTimeout(boot, 0); else boot();
 })(window.FT = window.FT || {});

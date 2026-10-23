@@ -437,7 +437,7 @@
     apply() {
       const scheme = this.scheme();
       document.documentElement.dataset.theme = scheme;
-      const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#e4e4e8';
+      const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#e2ddd5';
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) meta.setAttribute('content', bg);
       FT.tg.syncColors(bg);

@@ -10,7 +10,7 @@
   const { sel: S, goals: G, icon, fx, v, ui, store } = FT;
   const st = () => store.get();
   const goalsView = { title: 'Цели' };
-  const local = { done: false, tab: 'goals' };
+  const local = { done: false };
   const num = (n) => esc(money(n, { decimals: 0 }));
   const rerender = () => FT.app.render({ animate: false });
   const PALETTE = ['var(--ink)', 'var(--slate)', 'var(--warn-fill)', 'var(--accent-strong)', 'var(--neg-fill)'];
@@ -183,33 +183,15 @@
       </section>` : ''}`;
   };
 
-  /* Страница делится на две вкладки: «Цели» (на что копим) и «Хотелки» (что хочется и за что себя наградить).
-     Кнопка «Добавить» живёт в шапке страницы и меняется вместе с вкладкой — всегда на виду, на любом экране. */
-  const COPY = {
-    goals: { title: 'Цели', sub: 'Назовите мечту и срок — Hair Finance посчитает, сколько откладывать каждый месяц.', add: 'Добавить цель', act: 'goal-new' },
-    wishes: { title: 'Хотелки', sub: 'Всё, чего хочется, — с ценой и наградой за достижение. Заработанное открывается само.', add: 'Добавить хотелку', act: 'wish-new' },
-  };
-  /** Оба варианта подписи в одной ячейке сетки, виден один: заголовок, подпись и кнопка «Добавить» не меняют размер при смене вкладки. */
-  const swap = (tab, key) => `<span class="swap">${Object.keys(COPY).map((t) => `<span class="swap__i${t === tab ? ' is-on' : ''}"${t === tab ? '' : ' aria-hidden="true"'}>${COPY[t][key]}</span>`).join('')}</span>`;
+  /* Страница «Цели»: кнопка «Добавить» живёт в шапке — всегда на виду, на любом экране. */
   goalsView.render = (s) => {
     const now = todayFn();
-    const tab = local.tab === 'wishes' ? 'wishes' : 'goals';
-    const c = COPY[tab];
     const p = G.plan(s, now);
-    const nG = s.goals.filter((g) => g.status === 'active').length;
-    const nW = FT.wishView.count(s);
-    const earned = s.wishes.filter((w) => w.status === 'wish' && FT.wishes.state(s, w) === 'earned').length;
-    const anim = local.anim;
-    local.anim = '';
-    return `<div class="page goals${anim ? ` goals--in-${anim}` : ''}">
-      <header class="page-head page-head--row" style="--i:0"><h1 class="page-title">${swap(tab, 'title')}</h1>
-        <p class="page-sub">${swap(tab, 'sub')}</p>
-        <button class="btn btn--ink head-add" data-action="${c.act}" aria-label="${c.add}">${icon('plus')}${swap(tab, 'add')}</button></header>
-      <div class="goals-tabs" style="--i:0"><div class="segmented segmented--full" data-seg="goals-tab" role="group" aria-label="Раздел">
-        <button type="button" data-action="goals-tab" data-tab="goals" aria-pressed="${tab === 'goals'}">${icon('flag', { size: 16 })}Цели${nG ? `<span class="seg-count">${nG}</span>` : ''}</button>
-        <button type="button" data-action="goals-tab" data-tab="wishes" aria-pressed="${tab === 'wishes'}">${icon('gift', { size: 16 })}Хотелки${nW ? `<span class="seg-count">${nW}</span>` : ''}${earned ? '<i class="seg-dot" title="Есть заслуженная награда"></i>' : ''}</button>
-      </div></div>
-      ${tab === 'wishes' ? FT.wishView.sections(s, now) : goalSections(s, now, p)}
+    return `<div class="page goals">
+      <header class="page-head page-head--row" style="--i:0"><h1 class="page-title">Цели</h1>
+        <p class="page-sub">Назовите мечту и срок — Hair Finance посчитает, сколько откладывать каждый месяц.</p>
+        <button class="btn btn--ink head-add" data-action="goal-new" aria-label="Добавить цель">${icon('plus')}Добавить цель</button></header>
+      ${goalSections(s, now, p)}
     </div>`;
   };
   goalsView.mount = (root, ctx) => fx.run(root, { fromZero: ctx.entering });
@@ -268,25 +250,6 @@
   };
 
   /* ---------- действия ---------- */
-  let tabToken = 0;
-  ui.on('goals-tab', (el) => {
-    const to = el.dataset.tab === 'wishes' ? 'wishes' : 'goals';
-    if (to === local.tab) return;
-    local.tab = to;
-    const page = el.closest('.goals');
-    if (!page || v.calm()) { rerender(); return; }
-    const dir = to === 'wishes' ? 'r' : 'l';
-    v.pressSeg(el);
-    page.classList.add(`goals--out-${dir}`);
-    const token = ++tabToken;
-    setTimeout(() => { if (token !== tabToken) return; local.anim = dir; rerender(); }, 110);
-  });
-  /** Открыть вкладку «Хотелки» (с главной, из тоста, из подсказки) и при желании сразу нужную хотелку. */
-  goalsView.openWishes = (id) => {
-    local.tab = 'wishes';
-    if (FT.app.route() !== 'goals') location.hash = '#/goals'; else rerender();
-    if (id) setTimeout(() => FT.wishView.open(id), 420);
-  };
   ui.on('goal-open', (el) => detail(el.dataset.id));
   ui.on('goal-new', () => FT.forms.goal());
   ui.on('goal-preset', (el) => FT.forms.goal(null, { name: el.dataset.name, months: el.dataset.months, target: Number(el.dataset.target) || 0, start: Number(el.dataset.start) || 0 }));

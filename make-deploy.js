@@ -24,13 +24,13 @@ const HEADERS = `# Заголовки для Netlify и Cloudflare Pages (дру
   Referrer-Policy: no-referrer
 
 /
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-transform
 /index.html
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-transform
 /pro.html
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-transform
 /privacy.html
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-transform
 /manifest.webmanifest
   Content-Type: application/manifest+json
   Cache-Control: no-cache

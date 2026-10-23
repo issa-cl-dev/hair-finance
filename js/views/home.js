@@ -176,9 +176,6 @@
     const live = p.items.filter((i) => !i.collected && !i.overdue);
     const shown = p.items.slice(0, 3);
     const ov = { ok: ['pos', 'Всё вписывается'], tight: ['warn', 'Впритык'], over: ['warn', 'Не всё вписывается'] }[p.overall];
-    const wishes = st.wishes.filter((w) => w.status === 'wish');
-    const earned = wishes.filter((w) => FT.wishes.state(st, w) === 'earned').length;
-    const wishLink = wishes.length ? `<button type="button" class="link-btn wish-link" data-action="open-wishes">${icon('gift')}Хотелки: ${wishes.length}${earned ? ` · заслужено ${earned}` : ''}${icon('chev-r')}</button>` : '';
     const row = (it, k) => `<button type="button" class="row" data-action="goal-open" data-id="${it.id}"${k != null ? ` style="--k:${k}"` : ''}>
         <span class="row__icon${it.collected ? ' row__icon--pos' : ''}">${icon(it.collected ? 'check' : G.type(it.goal.type).icon)}</span>
         <span class="row__main"><span class="row__title" style="display:block">${esc(it.goal.name)}</span>
@@ -194,7 +191,6 @@
         <div class="gh__side">${ov ? `<span class="pill pill--${ov[0]} hide-sm">${ov[1]}</span>` : ''}<a class="link-btn" href="#/goals" aria-label="Все цели">Все цели${icon('chev-r')}</a></div></div>
       ${shown.length ? `<div class="list list--cols">${shown.map((it, k) => row(it, k)).join('')}</div>${p.items.length > shown.length ? `<p class="faint" style="margin-top:10px;font-size:13px">И ещё ${p.items.length - shown.length} в разделе «Цели»</p>` : ''}`
     : v.empty({ icon: 'flag', title: 'Поставьте первую цель', text: 'Название, сумма и срок — а сколько откладывать каждый месяц, посчитаю сам.', actions: `<button class="btn btn--sm btn--lime" data-action="goal-new">${icon('plus')}Поставить цель</button>` })}
-      ${wishLink ? `<div class="goals-foot">${wishLink}</div>` : ''}
     </section>`;
   };
 

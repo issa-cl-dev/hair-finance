@@ -152,15 +152,10 @@ img, svg { -webkit-user-drag: none; }
   font-weight: 600;
   letter-spacing: -.045em;
 }
-.brand__mark {
-  width: 36px; height: 36px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--ink);
-  color: var(--on-ink);
-}
-.brand__mark svg { width: 15px; height: 18px; }
+/* Полный логотип «Hair Finance»: две прозрачные картинки, видна та, что читается на фоне текущей темы */
+.brand__logo { display: block; height: 22px; width: auto; }
+:root[data-theme="dark"] .brand__logo--on-light { display: none; }
+:root:not([data-theme="dark"]) .brand__logo--on-dark { display: none; }
 
 .nav {
   position: relative;
@@ -247,9 +242,7 @@ img, svg { -webkit-user-drag: none; }
 .mode-switch.is-set.to-left .ms-thumb { transition: left .3s cubic-bezier(.3, 1.45, .55, 1), right .44s cubic-bezier(.6, 0, .2, 1) .07s; }
 .mode-switch button:active { transform: scale(.96); }
 .topbar .mode-switch [data-mode="pro"][aria-pressed="true"] { color: #fff; }
-/* на телефоне места мало: слово «Hair Finance» уступает место переключателю, остаётся знак */
 @media (max-width: 479px) {
-  .brand__word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .topbar { gap: 10px; }
 }
 @media (max-width: 379px) {
@@ -257,9 +250,9 @@ img, svg { -webkit-user-drag: none; }
   .topbar__actions { gap: 6px; }
   .topbar .mode-switch button { padding: 0 8px; font-size: 12.5px; }
 }
-/* совсем узкие (320 px): знак логотипа прячем — на Главную ведёт нижняя панель */
+/* совсем узкие (320 px): логотип чуть меньше, чтобы поместились кнопки */
 @media (max-width: 340px) {
-  .brand { display: none; }
+  .brand__logo { height: 18px; }
 }
 
 /* ---------- нижняя навигация (телефон / планшет) ----------
@@ -392,8 +385,7 @@ body[data-route="settings"] .fab { display: none; }   /* в настройках
      (была «ширина − 116 px», стала 90% от неё: правое поле добирает разницу). 1440 px: поля 150 / 98, середина 1192 px. */
   .app { max-width: 1920px; padding-bottom: calc(var(--safe-bottom) + 64px); padding-left: calc(92px + 4vw + var(--safe-left)); padding-right: calc(6vw + 12px + var(--safe-right)); }
   .brand { position: fixed; z-index: 31; left: calc(26px + var(--safe-left)); top: calc(var(--safe-top) + 22px); }
-  .brand__mark { width: 44px; height: 44px; }
-  .brand__word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .brand__logo { height: 26px; }
   .nav {
     position: fixed; z-index: 30;
     left: calc(22px + var(--safe-left)); top: 50%;

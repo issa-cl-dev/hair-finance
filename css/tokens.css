@@ -201,44 +201,44 @@
 }
 :root[data-mode="minimum"]:not([data-theme="dark"]) {
   /* светлая чуть темнее (2026-10-20): фон — холодный «туман», облако сдвинуто влево-вверх и гуще, второе — справа */
-  --bg: #dde1e8;
+  --bg: #e2ddd5;
   --grain-op: .13;
   --backdrop:
-    radial-gradient(80% 50% at 28% -12%, rgba(64, 84, 128, .72) 0%, rgba(64, 84, 128, 0) 72%),
-    radial-gradient(45% 38% at 100% 22%, rgba(120, 140, 182, .5) 0%, rgba(120, 140, 182, 0) 70%),
-    radial-gradient(60% 45% at 0% 100%, rgba(150, 166, 196, .5) 0%, rgba(150, 166, 196, 0) 70%),
-    linear-gradient(170deg, #d4d9e2 0%, #dfe2e9 50%, #d9dde5 100%);
+    radial-gradient(80% 50% at 28% -12%, rgba(32, 43, 61, .6) 0%, rgba(32, 43, 61, 0) 72%),
+    radial-gradient(45% 38% at 100% 22%, rgba(185, 170, 151, .62) 0%, rgba(185, 170, 151, 0) 70%),
+    radial-gradient(60% 45% at 0% 100%, rgba(170, 158, 140, .5) 0%, rgba(170, 158, 140, 0) 70%),
+    linear-gradient(170deg, #dbd5cb 0%, #e6e1d8 50%, #ddd7cd 100%);
   --glass: rgba(255, 255, 255, .42);
   /* «зеркальное» матовое стекло: косой блик сверху-слева (как отражение окна), мягкая дымка, внизу плотнее */
   --card:
     linear-gradient(128deg, rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, .16) 26%, rgba(255, 255, 255, 0) 42%, rgba(255, 255, 255, 0) 78%, rgba(255, 255, 255, .18) 100%),
     radial-gradient(120% 80% at 0% 0%, rgba(255, 255, 255, .35) 0%, rgba(255, 255, 255, 0) 60%),
-    linear-gradient(180deg, rgba(246, 248, 251, .62), rgba(240, 243, 247, .46));
-  --card-solid: #eef1f5;
+    linear-gradient(180deg, rgba(249, 247, 243, .62), rgba(243, 240, 234, .46));
+  --card-solid: #f1eee8;
   --card-border: rgba(255, 255, 255, .85);
   /* кромка: светлая линия сверху и тонкая «грань» снизу — без теней */
   --card-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(255, 255, 255, .35);
   --well: rgba(255, 255, 255, .5);
   --well-strong: rgba(255, 255, 255, .72);
   --well-dim: rgba(255, 255, 255, .42);
-  --line: rgba(46, 58, 85, .1);
-  --overlay: rgba(36, 44, 64, .32);
+  --line: rgba(32, 43, 61, .1);
+  --overlay: rgba(32, 43, 61, .34);
 
   --btn-fill: rgba(255, 255, 255, .55);
   --btn-fill-hover: rgba(255, 255, 255, .8);
   --btn-hair: rgba(255, 255, 255, .85);
   --btn-shadow: none;
-  --ring: rgba(78, 98, 140, .3);
+  --ring: rgba(32, 43, 61, .28);
 
-  --text: #1c2231;
-  --text-2: #5d6476;
-  --text-3: #6c7385;
-  --ink: #3e4b6a;
+  --text: #1b2332;
+  --text-2: #5a6070;
+  --text-3: #696e7b;
+  --ink: #202b3d;
   --on-ink: #ffffff;
 
-  --accent: #dfe5f0;
-  --accent-strong: #8b9cc0;
-  --on-accent: #2e3a55;
+  --accent: #e7e0d4;
+  --accent-strong: #b9aa97;
+  --on-accent: #2a3347;
 
   --pos: #2f7d4a;
   --pos-fill: #5bb07c;
@@ -246,61 +246,61 @@
   --neg: #b0405a;
   --neg-fill: #e07a8f;
   --neg-bg: rgba(224, 122, 143, .16);
-  --slate: #4e5f84;
-  --slate-bg: rgba(78, 95, 132, .1);
+  --slate: #43506f;
+  --slate-bg: rgba(67, 80, 111, .1);
 
-  --dm-ghost: rgba(46, 58, 85, .08);
+  --dm-ghost: rgba(32, 43, 61, .08);
   --tone-balance: var(--card);
   --tone-save: var(--card);
   --tone-debt: var(--card);
-  --tone-calm-a: rgba(150, 168, 200, .35);
-  --tone-calm-b: rgba(190, 200, 220, .3);
-  --tone-calm-c: rgba(120, 140, 180, .25);
+  --tone-calm-a: rgba(185, 170, 151, .4);
+  --tone-calm-b: rgba(214, 203, 186, .35);
+  --tone-calm-c: rgba(32, 43, 61, .16);
 
-  --d1: #4f6290;
+  --d1: #44527a;
   --d2: #d99a72;
   --d3: #6fae93;
   --d4: #9a8cc4;
   --d5: #7fa7cf;
   --d6: #d48ca2;
-  --d-rest: #b3bac8;
+  --d-rest: #bdb7ac;
 }
 :root[data-mode="minimum"][data-theme="dark"] {
   /* графит: тот же приём, что у светлой — «облако» сверху, матовое стекло, без теней; только ночью */
-  --bg: #23262c;
+  --bg: #1f2a3c;
   --grain-op: .12;
   --backdrop:
-    radial-gradient(70% 42% at 52% -8%, rgba(104, 118, 146, .5) 0%, rgba(104, 118, 146, 0) 72%),
-    radial-gradient(40% 30% at 92% 4%, rgba(90, 98, 114, .55) 0%, rgba(90, 98, 114, 0) 70%),
-    radial-gradient(55% 40% at 0% 100%, rgba(74, 82, 98, .5) 0%, rgba(74, 82, 98, 0) 70%),
-    linear-gradient(180deg, #2a2d34 0%, #24272d 55%, #212329 100%);
+    radial-gradient(70% 42% at 52% -8%, rgba(92, 110, 146, .5) 0%, rgba(92, 110, 146, 0) 72%),
+    radial-gradient(40% 30% at 92% 4%, rgba(185, 170, 151, .2) 0%, rgba(185, 170, 151, 0) 70%),
+    radial-gradient(55% 40% at 0% 100%, rgba(62, 78, 110, .55) 0%, rgba(62, 78, 110, 0) 70%),
+    linear-gradient(180deg, #26334a 0%, #202b3d 55%, #1b2536 100%);
   --card:
     radial-gradient(120% 80% at 0% 0%, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, 0) 60%),
     linear-gradient(180deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .04));
-  --card-solid: #2e3138;
+  --card-solid: #2a3650;
   --card-border: rgba(255, 255, 255, .1);
   --card-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
   --well: rgba(255, 255, 255, .06);
   --well-strong: rgba(255, 255, 255, .1);
   --well-dim: rgba(255, 255, 255, .04);
   --line: rgba(255, 255, 255, .09);
-  --overlay: rgba(12, 14, 18, .55);
+  --overlay: rgba(10, 15, 26, .58);
 
   --btn-fill: rgba(255, 255, 255, .07);
   --btn-fill-hover: rgba(255, 255, 255, .12);
   --btn-hair: rgba(255, 255, 255, .1);
   --btn-shadow: none;
-  --ring: rgba(150, 166, 200, .3);
+  --ring: rgba(185, 170, 151, .3);
 
   --text: #eef0f4;
-  --text-2: #aeb3bf;
-  --text-3: #959baa;
-  --ink: #5d6d93;
-  --on-ink: #ffffff;
+  --text-2: #adb4c2;
+  --text-3: #939bab;
+  --ink: #b9aa97;
+  --on-ink: #202b3d;
 
-  --accent: #3b4357;
-  --accent-strong: #8b9cc0;
-  --on-accent: #dfe5f2;
+  --accent: #3a4660;
+  --accent-strong: #b9aa97;
+  --on-accent: #ece6dc;
 
   --slate: #a9b8d6;
   --slate-bg: rgba(169, 184, 214, .14);
@@ -309,9 +309,9 @@
   --tone-balance: var(--card);
   --tone-save: var(--card);
   --tone-debt: var(--card);
-  --tone-calm-a: rgba(104, 118, 146, .3);
-  --tone-calm-b: rgba(90, 98, 114, .3);
-  --tone-calm-c: rgba(74, 82, 98, .3);
+  --tone-calm-a: rgba(92, 110, 146, .3);
+  --tone-calm-b: rgba(185, 170, 151, .2);
+  --tone-calm-c: rgba(62, 78, 110, .3);
 
   --d1: #8d9fcc;
   --d2: #e0aa86;
@@ -319,5 +319,5 @@
   --d4: #b0a3dc;
   --d5: #8fb8de;
   --d6: #e0a0b4;
-  --d-rest: #6c7282;
+  --d-rest: #6c7690;
 }

@@ -578,7 +578,7 @@ test('демо-данные: хотелки с наградами, одна уж
   const st = store.get();
   assert.equal(st.wishes.length, 6);
   assert.deepEqual(WS.sorted(st).filter((w) => WS.state(st, w) === 'earned').map((w) => w.name), ['Массаж']);
-  assert.ok(S.insights(st, TODAY).some((i) => i.id === 'wish-earned'));
+  assert.ok(!S.insights(st, TODAY).some((i) => i.id === 'wish-earned'));   // хотелки убраны из интерфейса — подсказок про них нет
 });
 
 /* ---------- темпы погашения ---------- */
