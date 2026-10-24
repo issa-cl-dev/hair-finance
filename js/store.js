@@ -91,6 +91,7 @@
       theme: 'auto',          // auto | light | dark
       onboarded: false,
       userName: '',
+      lastName: '',           // для подписи в шапке (латиницей), пусто — только имя
       monthlyIncome: 0,       // ожидаемый доход в месяц (0 — считаем по истории)
       saveRate: 10,           // правило Аркада: % дохода — себе
       autoSave: true,         // предлагать откладывать % при каждом доходе

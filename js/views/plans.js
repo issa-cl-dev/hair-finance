@@ -62,10 +62,11 @@
   const planRow = (p, s, now, fit, k) => {
     if (p.status === 'bought') {
       const c = cats.get(p.category, s);
-      return `<button type="button" class="row prow prow--done" data-action="plan-open" data-id="${p.id}" style="--k:${k}">
+      const diff = p.price > 0 && Math.abs(p.price - p.spent) >= 1;
+      return `<button type="button" class="row pdone" data-action="plan-open" data-id="${p.id}" style="--k:${k}">
         <span class="row__icon row__icon--pos">${icon('check')}</span>
-        <span class="row__main"><span class="row__title" style="display:block">${esc(p.name)}</span><span class="row__sub" style="display:block">${esc(c.name)} · куплено ${esc(p.doneAt ? FT.u.fmtShort(p.doneAt) : '')}</span></span>
-        <span class="row__side"><span class="row__amount num sensitive">${num(p.spent)}</span></span>
+        <span class="row__main"><span class="row__title">${esc(p.name)}</span><span class="row__sub">${esc(c.name)} · куплено ${esc(p.doneAt ? FT.u.fmtShort(p.doneAt) : '')}</span></span>
+        <span class="row__side"><span class="row__amount num sensitive">${num(p.spent)}</span>${diff ? `<span class="pdone__plan num sensitive">план ${num(p.price)}</span>` : ''}</span>
       </button>`;
     }
     const w = P.when(p, now);

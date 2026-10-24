@@ -54,7 +54,11 @@
       <section class="card t-set" style="--i:1" aria-labelledby="h-prof">
         <div class="card__head"><h2 class="card__title" id="h-prof">Профиль и вид</h2></div>
         <div class="form">
-          ${f.text({ name: 'userName', label: 'Как к вам обращаться', value: set.userName, placeholder: tgOn && FT.tg.firstName() ? FT.tg.firstName() : 'Имя', maxlength: 24 })}
+          <div class="field-row">
+            ${f.text({ name: 'userName', label: 'Имя', value: set.userName, placeholder: tgOn && FT.tg.firstName() ? FT.tg.firstName() : 'Имя', maxlength: 24 })}
+            ${f.text({ name: 'lastName', label: 'Фамилия', value: set.lastName || '', placeholder: 'Фамилия', maxlength: 32 })}
+          </div>
+          <p class="field__note" style="margin-top:-6px">В шапке приложения — латиницей, например «Issa Geraev».</p>
           ${f.select({ name: 'currency', label: 'Валюта', value: set.currency, options: FT.CURRENCIES.map((c) => ({ value: c.code, label: `${c.name} (${c.code})` })) })}
           <div class="field"><div class="field__label"><span>Тема</span></div>${f.segmented({ name: 'theme', key: 'theme', value: set.theme, items: [{ value: 'auto', label: 'Авто' }, { value: 'light', label: 'Светлая', icon: 'sun' }, { value: 'dark', label: 'Тёмная', icon: 'moon' }] })}</div>
           ${sw('hideAmounts', 'Скрывать суммы', 'Размывает цифры — удобно в людных местах', set.hideAmounts)}
@@ -135,6 +139,7 @@
      клавиатуры нет «Готово», и тап по пустому месту поле не покидает, поэтому набранное терялось. */
   const TEXT = {
     userName: { read: (el) => ({ ok: true, v: el.value.trim() }), save: (v) => store.setSettings({ userName: v }, { quiet: true }) },
+    lastName: { read: (el) => ({ ok: true, v: el.value.trim() }), save: (v) => store.setSettings({ lastName: v }, { quiet: true }) },
     monthlyIncome: {
       read: (el) => { const v = String(el.value).trim() === '' ? 0 : parseAmount(el.value); return Number.isNaN(v) || v < 0 ? { ok: false, msg: 'Введите доход числом, например 90 000' } : { ok: true, v }; },
       save: (v) => store.setSettings({ monthlyIncome: v }, { quiet: true }),

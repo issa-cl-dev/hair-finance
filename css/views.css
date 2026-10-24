@@ -564,6 +564,10 @@ button.pcard { width: 100%; font: inherit; color: inherit; text-align: left; }
 .t-goals .row__side { min-width: 64px; }
 
 .goals .t-gdone { padding: 14px; }
+@media (min-width: 1100px) {
+  .goals:not(:has(.t-cap)) .t-lhead, .goals:not(:has(.t-cap)) .t-list { grid-column: 1 / -1; }
+  .goals:not(:has(.t-cap)) .goal-grid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+}
 
 @media (min-width: 720px) {
   .ghero { grid-template-columns: minmax(240px, 340px) minmax(0, 1fr); gap: 40px; align-items: center; }
@@ -714,6 +718,11 @@ button.pcard { width: 100%; font: inherit; color: inherit; text-align: left; }
 .prow__buy:active { transform: scale(.94); }
 @media (hover: hover) { .prow__buy:hover { background: var(--pos-bg); color: var(--pos); } }
 .prow--later .row__amount { color: var(--text-2); }
+/* купленное: значок ✓ — название и «категория · когда» — сумма справа (и «план …», если заплатили не столько, сколько планировали) */
+.pdone .row__main { display: grid; gap: 3px; }
+.pdone .row__title, .pdone .row__sub { display: block; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; }
+.pdone .row__side { display: grid; justify-items: end; gap: 3px; }
+.pdone__plan { font-size: 12.5px; color: var(--text-3); }
 @media (min-width: 1100px) {
   .plans .t-psum, .plans .t-plist { grid-column: 1 / -1; }
 }

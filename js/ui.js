@@ -70,21 +70,22 @@
   };
 
   /* ---------- тост ---------- */
-  ui.toast = (text, { action, ms = 4500, tone } = {}) => {
+  ui.toast = (text, { action, ms = 4500, tone, icon } = {}) => {
     const host = $('#toasts');
     if (!host) return;
     while (host.children.length >= 2) host.firstElementChild.remove();
     const el = document.createElement('div');
     el.className = 'toast';
     el.setAttribute('role', 'status');
-    el.innerHTML = `<span>${esc(text)}</span>${action ? `<button type="button">${esc(action.label)}</button>` : ''}`;
+    el.innerHTML = `${icon ? `<i class="toast__icon" aria-hidden="true">${FT.icon(icon)}</i>` : ''}<span>${esc(text)}</span>${action ? `<button type="button">${esc(action.label)}</button>` : ''}`;
     host.appendChild(el);
+    document.body.classList.add('has-toast');
     FT.tg.haptic(tone === 'error' ? 'error' : 'success');
     let timer;
     const kill = () => {
       clearTimeout(timer);
       el.classList.add('is-out');
-      setTimeout(() => el.remove(), 260);
+      setTimeout(() => { el.remove(); if (!host.children.length) document.body.classList.remove('has-toast'); }, 260);
     };
     if (action) el.querySelector('button').addEventListener('click', (e) => { e.stopPropagation(); action.onClick(); kill(); });
     // нажатие на само окошко — плавно закрывает его (кнопка действия, например «Отменить», работает как работала)
@@ -274,6 +275,27 @@
     while (np < next.length && count < target) { if (/[\d,\-]/.test(next[np])) count += 1; np += 1; }
     try { inp.setSelectionRange(np, np); } catch (err) { /* тип поля не поддерживает выбор */ }
   });
+  /* Поле суммы выровнено вправо (цифры у знака валюты). Касание по цифрам ставит курсор, куда нажали, — его можно
+     двигать и править любую цифру; касание по пустому месту слева или по знаку валюты — курсор в конец числа,
+     а не перед первой цифрой. */
+  const measureCtx = typeof document !== 'undefined' && document.createElement('canvas').getContext ? document.createElement('canvas').getContext('2d') : null;
+  const caretToEnd = (inp) => { const n = inp.value.length; try { inp.setSelectionRange(n, n); } catch (err) { /* не поддерживается */ } };
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const ctl = t.closest('.field--amount .field__control');
+    if (!ctl) return;
+    const inp = ctl.querySelector('input');
+    if (!inp) return;
+    if (t !== inp) { inp.focus({ preventScroll: true }); caretToEnd(inp); return; }
+    if (!inp.value || inp.selectionStart !== inp.selectionEnd || !measureCtx) return;
+    const cs = getComputedStyle(inp);
+    measureCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const textW = measureCtx.measureText(inp.value).width + (parseFloat(cs.letterSpacing) || 0) * inp.value.length;
+    const textLeft = inp.clientWidth - (parseFloat(cs.paddingRight) || 0) - textW;
+    if (e.offsetX < textLeft - 8) caretToEnd(inp);
+  });
+
   /** Привести уже вписанные значения к виду «12 500,5». */
   ui.formatInputs = (root) => {
     root.querySelectorAll(DEC).forEach((inp) => {

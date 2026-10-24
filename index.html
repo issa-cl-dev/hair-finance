@@ -84,15 +84,17 @@
   <div class="app" id="app">
     <header class="topbar">
       <a class="brand" href="#/home" aria-label="Hair Finance — на главную">
-        <img class="brand__logo brand__logo--on-light" src="icons/logo-on-light.png" width="307" height="64" alt="Hair Finance" decoding="async">
-        <img class="brand__logo brand__logo--on-dark" src="icons/logo-on-dark.png" width="307" height="64" alt="" decoding="async">
+        <svg class="brand__mark" viewBox="0 0 344 405" fill="currentColor" aria-hidden="true"><path d="M0 0H80V190L267 115V0H344V405H267V205L80 283V405H0Z"/></svg>
       </a>
+      <button type="button" class="profile" id="btn-profile" data-action="profile" aria-label="Личный кабинет">
+        <span class="profile__initial" aria-hidden="true"></span><span class="profile__name"></span>
+      </button>
       <div class="segmented mode-switch" id="mode-switch" role="group" aria-label="Версия приложения"></div>
       <nav class="nav" id="nav" aria-label="Разделы"></nav>
       <div class="topbar__actions">
         <button class="icon-btn" id="btn-eye" data-action="toggle-hide" aria-label="Скрыть суммы" aria-pressed="false"></button>
         <button class="icon-btn" id="btn-theme" data-action="toggle-theme" aria-label="Сменить тему"></button>
-        <a class="icon-btn" href="#/settings" aria-label="Настройки" id="btn-settings"></a>
+        <a class="icon-btn" href="#/settings" aria-label="Настройки" id="btn-settings" data-route="settings"></a>
         <button class="btn btn--lime btn--add" data-action="open-add" id="btn-add"></button>
       </div>
     </header>

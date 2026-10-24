@@ -13,6 +13,13 @@
   u.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
   ));
+  /** Кириллица → латиница для подписи в шапке: «Исса Гераев» → «Issa Geraev». Латиница и прочее — как есть. */
+  const LAT = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya', і: 'i', ї: 'yi', є: 'ye', ә: 'a', ғ: 'g', қ: 'q', ң: 'n', ө: 'o', ұ: 'u', ү: 'u', һ: 'h' };
+  u.latin = (s) => String(s == null ? '' : s).replace(/[\u0400-\u04ff]/g, (ch) => {
+    const low = ch.toLowerCase();
+    const t = LAT[low] != null ? LAT[low] : '';
+    return ch !== low && t ? t[0].toUpperCase() + t.slice(1) : t;
+  });
   u.uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
   u.round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
   u.clamp = (n, a, b) => Math.min(b, Math.max(a, n));

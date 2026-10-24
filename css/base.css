@@ -152,10 +152,36 @@ img, svg { -webkit-user-drag: none; }
   font-weight: 600;
   letter-spacing: -.045em;
 }
-/* Полный логотип «Hair Finance»: две прозрачные картинки, видна та, что читается на фоне текущей темы */
-.brand__logo { display: block; height: 22px; width: auto; }
-:root[data-theme="dark"] .brand__logo--on-light { display: none; }
-:root:not([data-theme="dark"]) .brand__logo--on-dark { display: none; }
+/* знак «H» (на 10% крупнее буквы в прежнем логотипе); цвет — графитово-синий логотипа, ночью — светлый */
+.brand { color: var(--brand-ink, #202b3d); }
+:root[data-theme="dark"] .brand { --brand-ink: #f6f3ed; }
+.brand__mark { display: block; height: 24px; width: auto; aspect-ratio: 344 / 405; }
+
+/* овал с именем и фамилией латиницей — «жидкое стекло», как нижняя панель; в «Настройках» — кружок с первой буквой */
+.profile {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 38px; height: 38px; max-width: min(46vw, 240px);
+  padding: 0 16px;
+  border: 0; border-radius: 999px;
+  color: var(--text);
+  font: 500 14px/1 var(--font); letter-spacing: .01em; white-space: nowrap;
+  background: radial-gradient(90% 120% at 22% -30%, rgba(255, 255, 255, .32) 0%, rgba(255, 255, 255, 0) 62%), var(--glass-tint);
+  -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
+  box-shadow: inset 0 1px .5px var(--glass-rim), inset 0 -1px 1px var(--glass-rim-soft), inset 1px 0 1px var(--glass-rim-soft), inset -1px 0 1px var(--glass-rim-soft), inset 0 0 12px var(--glass-glow), 0 6px 18px -10px rgba(32, 43, 61, .35);
+  transition: padding .38s var(--ease), transform .2s var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.profile:active { transform: scale(.96); }
+.profile__name { display: block; overflow: hidden; text-overflow: ellipsis; max-width: 12em; opacity: 1; transition: max-width .38s var(--ease), opacity .22s ease; }
+.profile__initial { display: grid; place-items: center; overflow: hidden; max-width: 0; opacity: 0; font-weight: 600; font-size: 15px; transition: max-width .38s var(--ease), opacity .22s ease; }
+.profile__initial svg { width: 18px; height: 18px; }
+.profile--mini, .profile--anon { padding: 0; width: 38px; }
+.profile--mini .profile__name, .profile--anon .profile__name { max-width: 0; opacity: 0; }
+.profile--mini .profile__initial, .profile--anon .profile__initial { max-width: 2em; opacity: 1; }
+@media (prefers-reduced-transparency: reduce) { .profile { background: var(--well-strong); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+/* «Настройки» открыты — значок подсвечен; повторное нажатие возвращает на Главную */
+.icon-btn[aria-current="page"] { background: var(--ink); color: var(--on-ink); box-shadow: none; }
 
 .nav {
   position: relative;
@@ -252,7 +278,8 @@ img, svg { -webkit-user-drag: none; }
 }
 /* совсем узкие (320 px): логотип чуть меньше, чтобы поместились кнопки */
 @media (max-width: 340px) {
-  .brand__logo { height: 18px; }
+  .brand__mark { height: 20px; }
+  .profile { max-width: 38vw; padding-inline: 12px; font-size: 13px; }
 }
 
 /* ---------- нижняя навигация (телефон / планшет) ----------
@@ -385,7 +412,8 @@ body[data-route="settings"] .fab { display: none; }   /* в настройках
      (была «ширина − 116 px», стала 90% от неё: правое поле добирает разницу). 1440 px: поля 150 / 98, середина 1192 px. */
   .app { max-width: 1920px; padding-bottom: calc(var(--safe-bottom) + 64px); padding-left: calc(92px + 4vw + var(--safe-left)); padding-right: calc(6vw + 12px + var(--safe-right)); }
   .brand { position: fixed; z-index: 31; left: calc(26px + var(--safe-left)); top: calc(var(--safe-top) + 22px); }
-  .brand__logo { height: 26px; }
+  .brand__mark { height: 28px; }
+  .topbar .profile { margin-left: 0; }
   .nav {
     position: fixed; z-index: 30;
     left: calc(22px + var(--safe-left)); top: 50%;
@@ -533,10 +561,8 @@ body[data-route="settings"] .fab { display: none; }   /* в настройках
    Размытие одно и на маленькой площади — прокрутке не мешает. Где размытия нет или включено «Понижение прозрачности» —
    плотная плашка, как раньше. Компьютер (от 1000 px) не меняется: там меню слева.
    ========================================================================== */
-@media (max-width: 999px) {
-  :root {
-    --glass-gap: max(12px, calc(var(--safe-bottom) - 12px));   /* над полоской «Домой»; без неё — 12 px от края */
-    --tabbar-h: calc(62px + var(--glass-gap));
+/* материал «жидкое стекло» — общий для нижней панели, «+» и овала с именем в шапке */
+:root {
     --glass-tint: rgba(255, 255, 255, .2);
     --glass-rim: rgba(255, 255, 255, .9);
     --glass-rim-soft: rgba(255, 255, 255, .32);
@@ -561,6 +587,12 @@ body[data-route="settings"] .fab { display: none; }   /* в настройках
     --lens-rim: rgba(255, 255, 255, .38);
     --lens-shadow: 0 4px 14px -6px rgba(0, 0, 0, .5);
     --tab-on: var(--accent-strong);
+  }
+
+@media (max-width: 999px) {
+  :root {
+    --glass-gap: max(12px, calc(var(--safe-bottom) - 12px));   /* над полоской «Домой»; без неё — 12 px от края */
+    --tabbar-h: calc(62px + var(--glass-gap));
   }
 
   /* сама капсула (селектор сильнее правил Mini выше) */

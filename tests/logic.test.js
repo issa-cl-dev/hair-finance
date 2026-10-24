@@ -1867,3 +1867,18 @@ test('если есть и новый, и старый ключ — берётс
     assert.equal(store.get().settings.userName, 'Новое');
   } finally { globalThis.localStorage = real; store.reload(); store.reset(); }
 });
+
+test('имя в шапке латиницей: кириллица транслитерируется, латиница — как есть', () => {
+  assert.equal(u.latin('Исса Гераев'), 'Issa Geraev');
+  assert.equal(u.latin('Юлия Щербакова'), 'Yuliya Shcherbakova');
+  assert.equal(u.latin('Ёжик'), 'Yozhik');
+  assert.equal(u.latin('Anna Smith'), 'Anna Smith');
+  assert.equal(u.latin(''), '');
+});
+
+test('старые настройки без фамилии читаются: lastName — пустая строка', () => {
+  store.replace({ v: 1, settings: { userName: 'Аня' } });
+  assert.equal(store.get().settings.lastName, '');
+  assert.equal(store.get().settings.userName, 'Аня');
+  store.reset();
+});

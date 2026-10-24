@@ -86,9 +86,33 @@
     placeAll(indReady);
     indReady = true;
   };
+  /* овал с именем в шапке: имя и фамилия латиницей; в «Настройках» — только первая буква в кружке */
+  const profileName = () => {
+    const s = store.get().settings;
+    const tgu = FT.tg.user || {};
+    const first = (s.userName || tgu.first_name || '').trim();
+    const last = (s.userName ? (s.lastName || '') : (s.lastName || tgu.last_name || '')).trim();
+    return u.latin([first, last].filter(Boolean).join(' ')).replace(/\s+/g, ' ').trim();
+  };
+  const syncProfile = () => {
+    const btn = $('#btn-profile');
+    if (!btn) return;
+    const name = profileName();
+    const nameEl = btn.querySelector('.profile__name');
+    const initEl = btn.querySelector('.profile__initial');
+    if (nameEl.textContent !== name) nameEl.textContent = name;
+    const init = name ? name[0].toUpperCase() : '';
+    if (init) { if (initEl.textContent !== init) initEl.textContent = init; } else if (!initEl.querySelector('svg')) initEl.innerHTML = icon('user');
+    btn.classList.toggle('profile--anon', !name);
+    btn.classList.toggle('profile--mini', current === 'settings');
+    btn.setAttribute('aria-label', name ? `${name} — личный кабинет` : 'Личный кабинет');
+  };
+  ui.on('profile', () => ui.toast('Личный кабинет в разработке', { icon: 'lock', ms: 3200 }));
+
   const syncTopbar = () => {
     const s = store.get().settings;
     document.body.classList.toggle('amounts-hidden', !!s.hideAmounts);
+    syncProfile();
     const eye = $('#btn-eye');
     eye.innerHTML = icon(s.hideAmounts ? 'eye-off' : 'eye');
     eye.setAttribute('aria-label', s.hideAmounts ? 'Показать суммы' : 'Скрыть суммы');
@@ -429,6 +453,8 @@
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a[data-route], a.brand');
     if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    // повторное нажатие на «Настройки», когда они уже открыты, — обратно на Главную
+    if (a.id === 'btn-settings' && current === 'settings') { e.preventDefault(); location.hash = '#/home'; return; }
     const id = a.dataset.route || 'home';
     if (id !== current) return;
     e.preventDefault();
@@ -474,6 +500,7 @@
     watchSafeArea();
     buildChrome();
     store.subscribe(schedule);
+    store.subscribe(syncProfile);   // имя в шапке меняется сразу, пока его печатают в Настройках (тихие сохранения экран не перерисовывают)
     window.addEventListener('hashchange', go);
     $('#boot') && $('#boot').remove();
     go();
