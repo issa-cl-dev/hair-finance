@@ -168,8 +168,8 @@ img, svg { -webkit-user-drag: none; }
   font: 500 14px/1 var(--font); letter-spacing: .01em; white-space: nowrap;
   background: radial-gradient(90% 120% at 22% -30%, rgba(255, 255, 255, .32) 0%, rgba(255, 255, 255, 0) 62%), var(--glass-tint);
   -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
-  box-shadow: inset 0 1px .5px var(--glass-rim), inset 0 -1px 1px var(--glass-rim-soft), inset 1px 0 1px var(--glass-rim-soft), inset -1px 0 1px var(--glass-rim-soft), inset 0 0 12px var(--glass-glow), 0 6px 18px -10px rgba(32, 43, 61, .35);
-  transition: padding .38s var(--ease), transform .2s var(--ease);
+  box-shadow: inset 0 1px .5px var(--glass-rim), inset 0 -1px 1px var(--glass-rim-soft), inset 1px 0 1px var(--glass-rim-soft), inset -1px 0 1px var(--glass-rim-soft), inset 0 0 12px var(--glass-glow), inset 0 0 0 99px var(--glass-fill), 0 6px 18px -10px rgba(32, 43, 61, .35);
+  transition: padding .38s var(--ease), transform .2s var(--ease), box-shadow .35s ease;
   -webkit-tap-highlight-color: transparent;
 }
 .profile:active { transform: scale(.96); }
@@ -563,6 +563,7 @@ body[data-route="settings"] .fab { display: none; }   /* в настройках
    ========================================================================== */
 /* материал «жидкое стекло» — общий для нижней панели, «+» и овала с именем в шапке */
 :root {
+    --glass-fill: transparent;
     --glass-tint: rgba(255, 255, 255, .2);
     --glass-rim: rgba(255, 255, 255, .9);
     --glass-rim-soft: rgba(255, 255, 255, .32);
@@ -611,11 +612,13 @@ body[data-route="settings"] .fab { display: none; }   /* в настройках
       var(--glass-tint);
     -webkit-backdrop-filter: var(--glass-filter);
     backdrop-filter: var(--glass-filter);
+    transition: opacity .18s ease, visibility 0s, box-shadow .35s ease;
     box-shadow:
       inset 0 1px .5px var(--glass-rim),          /* блик по верхней кромке */
       inset 0 -1px 1px var(--glass-rim-soft),     /* отражённый свет снизу */
       inset 1px 0 1px var(--glass-rim-soft), inset -1px 0 1px var(--glass-rim-soft),
       inset 0 0 14px var(--glass-glow),           /* «толщина» стекла */
+      inset 0 0 0 200px var(--glass-fill),        /* плотная заливка — только на время смены темы (см. .vt-theme) */
       var(--glass-shadow);
   }
   /* кромка-преломление: светлая на углах, на которые «падает свет», и почти невидимая посередине */
@@ -664,7 +667,7 @@ body[data-route="settings"] .fab { display: none; }   /* в настройках
     color: var(--tab-on);
     -webkit-backdrop-filter: var(--glass-filter);
     backdrop-filter: var(--glass-filter);
-    box-shadow: inset 0 1px .5px var(--glass-rim), inset 0 -1px 1px var(--glass-rim-soft), inset 0 0 12px var(--glass-glow), var(--glass-shadow);
+    box-shadow: inset 0 1px .5px var(--glass-rim), inset 0 -1px 1px var(--glass-rim-soft), inset 0 0 12px var(--glass-glow), inset 0 0 0 99px var(--glass-fill), var(--glass-shadow);
   }
 }
 /* без размытия (старые браузеры) или «Понижение прозрачности» в настройках телефона — плотная плашка, всё читается */
@@ -676,3 +679,9 @@ body[data-route="settings"] .fab { display: none; }   /* в настройках
     :root[data-mode] body .tabbar, :root[data-mode] body .fab { background: var(--card-solid); }
   }
 }
+
+/* Смена темы (круг от логотипа, View Transitions): браузер делает «снимки» страницы, а размытие под стеклом в них
+   не рисуется — на полсекунды сквозь панель, «+» и овал с именем были чётко видны кнопки под ними. На время перехода
+   стекло заливается плотно (заливка включается до первого снимка — мгновенно), после — плавно возвращается. */
+:root.vt-theme { --glass-fill: color-mix(in srgb, var(--card-solid) 95%, transparent); }
+:root.vt-theme[data-mode] body .tabbar, :root.vt-theme[data-mode] body .fab, :root.vt-theme .profile { transition: none; }

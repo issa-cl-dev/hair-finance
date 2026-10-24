@@ -320,6 +320,7 @@
     setTimeout(() => FT.mode.switchTo(to, current), reduced() ? 0 : 420);
   });
   ui.on('toggle-hide', () => store.setSettings({ hideAmounts: !store.get().settings.hideAmounts }));
+  let themeBusy = false;
   ui.on('toggle-theme', () => {
     const dark = document.documentElement.dataset.theme === 'dark';
     // Всё делаем СРАЗУ и синхронно: пока идёт «растворение» (View Transition), браузер замораживает
@@ -331,18 +332,33 @@
     };
     // новая тема «расходится кругом» от логотипа (View Transitions: на телефоне — iOS 18+ и Chrome; где их нет — переключаем мгновенно)
     if (document.startViewTransition && !reduced()) {
-      try {
-        const brand = document.querySelector('.brand');
-        const r = brand ? brand.getBoundingClientRect() : { left: 0, top: 0, width: 40, height: 40 };
-        const x = r.left + Math.min(r.height, r.width) / 2, y = r.top + r.height / 2;   // центр знака «H» в логотипе
-        const reach = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-        const t = document.startViewTransition(apply);
-        t.ready.then(() => document.documentElement.animate(
-          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${Math.ceil(reach)}px at ${x}px ${y}px)`] },
-          { duration: 520, easing: 'cubic-bezier(.4, 0, .2, 1)', pseudoElement: '::view-transition-new(root)' },
-        )).catch(() => { /* переход отменён — тема уже применена */ });
-        return;
-      } catch (e) { /* упадём на обычное переключение */ }
+      if (themeBusy) return;   // двойное нажатие во время перехода — не начинаем второй
+      themeBusy = true;
+      const root = document.documentElement;
+      const brand = document.querySelector('.brand');
+      const r = brand ? brand.getBoundingClientRect() : { left: 0, top: 0, width: 40, height: 40 };
+      const x = r.left + Math.min(r.height, r.width) / 2, y = r.top + r.height / 2;   // центр знака «H» в логотипе
+      const reach = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+      const done = () => { root.classList.remove('vt-theme'); themeBusy = false; };
+      // стекло — плотное ДО первого снимка (в снимках размытие не рисуется, и то, что под панелью, просвечивало);
+      // два кадра — чтобы заливка точно успела отрисоваться. Ждём их до перехода, а не внутри него.
+      root.classList.add('vt-theme');
+      let started = false;
+      const start = () => {
+        if (started) return;
+        started = true;
+        try {
+          const t = document.startViewTransition(apply);
+          t.ready.then(() => root.animate(
+            { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${Math.ceil(reach)}px at ${x}px ${y}px)`] },
+            { duration: 520, easing: 'cubic-bezier(.4, 0, .2, 1)', pseudoElement: '::view-transition-new(root)' },
+          )).catch(() => { /* переход отменён — тема уже применена */ });
+          t.finished.then(done, done);
+        } catch (e) { apply(); done(); }
+      };
+      requestAnimationFrame(() => requestAnimationFrame(start));
+      setTimeout(start, 90);   // если кадры не идут (вкладка в фоне) — не ждём их вечно
+      return;
     }
     apply();
   });
