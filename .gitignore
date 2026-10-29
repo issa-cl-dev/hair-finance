@@ -14,3 +14,6 @@ tests/report/
 # Пакеты серверной функции (ставятся командой: npm install)
 node_modules/
 .netlify/
+
+# Локальный кэш Wrangler (ID аккаунта и пр.) — не в репозиторий
+.wrangler/
