@@ -207,9 +207,9 @@ a.kpi:active { transform: scale(.98); }
   .home .t-calm { grid-column: span 12; }
   .home .t-flow { grid-column: 1 / span 7; grid-row: span 2; align-self: start; }
   .home .t-goals, .home .t-save { grid-column: 8 / span 5; align-self: start; }
-  /* «Платежи» рядом с «Обзором» — одной высоты: лишняя высота достаётся области списка, а не пустоте под ним */
+  /* «Платежи» одной высоты с соседом. Лишняя высота — пустое место под списком, сами строки не растягиваются. */
   .home .t-up { display: flex; flex-direction: column; }
-  .home .t-up > .list, .home .t-up > .empty { flex: 1 1 auto; align-content: start; }
+  .home .t-up > .list, .home .t-up > .empty { flex: 1 1 auto; align-content: start; grid-auto-rows: auto; }
   .home--mini .t-up { grid-column: 1 / span 5; }
   .home--mini .t-flow { grid-column: 6 / span 7; grid-row: auto; align-self: stretch; display: flex; flex-direction: column; }
   .home .t-goals .list--cols { grid-template-columns: minmax(0, 1fr); }
@@ -690,12 +690,6 @@ button.pcard { width: 100%; font: inherit; color: inherit; text-align: left; }
 .tx-more { margin-top: 12px; }
 /* Mini: список операций заполняет карточку, а не оставляет пустоту под собой */
 .home--mini .t-recent .tx-list { flex: 1 1 auto; }
-
-/* Mini, компьютер: карточка «Платежи» растягивается до высоты «Последних операций», строки делят место поровну */
-@media (min-width: 1100px) {
-  .home--mini .t-up { display: flex; flex-direction: column; }
-  .home--mini .t-up > .list { flex: 1 1 auto; grid-auto-rows: 1fr; }
-}
 
 /* ---------- Планы ---------- */
 .psum__fit { display: grid; gap: 8px; width: 100%; max-width: 360px; }
