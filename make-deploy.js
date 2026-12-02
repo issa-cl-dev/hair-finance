@@ -33,6 +33,8 @@ const HEADERS = `# Заголовки для Netlify и Cloudflare Pages (дру
   Cache-Control: no-cache, no-transform
 /privacy.html
   Cache-Control: no-cache, no-transform
+/sw.js
+  Cache-Control: no-cache, no-transform
 /manifest.webmanifest
   Content-Type: application/manifest+json
   Cache-Control: no-cache
@@ -112,7 +114,7 @@ const build = (mode) => {
   const files = mode === 'minimum' ? jsFiles.filter((f) => !minSkip.includes(f)) : jsFiles;
   const js = bundle(files);
   const jsName = `app.${hash8(js)}.js`;
-  let page = html.replace(/<html([^>]*)>/, `<html$1 data-mode="${mode}">`);
+  let page = html.replace(/<html([^>]*)>/, `<html$1 data-mode="${mode}" data-offline>`);
   page = page.replace(/(<meta charset="utf-8">\r?\n)/, `$1  ${pick(mode)}\n`);
   let first = true;
   page = page.replace(CSS_TAG, () => { const out = first ? `  <link rel="stylesheet" href="${cssName}">\n` : ''; first = false; return out; });
@@ -138,6 +140,17 @@ fs.copyFileSync(path.join(ROOT, 'manifest.webmanifest'), path.join(OUT, 'manifes
 fs.writeFileSync(path.join(OUT, cssName), css);
 DIRS.forEach((d) => copyDir(path.join(ROOT, d), path.join(OUT, d)));
 fs.writeFileSync(path.join(OUT, '_headers'), HEADERS);
+fs.copyFileSync(path.join(ROOT, 'pwa/recovery.html'), path.join(OUT, 'recovery.html'));
+fs.copyFileSync(path.join(ROOT, 'pwa/recovery.js'), path.join(OUT, 'recovery.js'));
+
+// Fingerprint every shell file (including HTML/privacy/fonts), not just JS/CSS.
+const listFiles = (dir, prefix = '') => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e =>
+  e.isDirectory() ? listFiles(path.join(dir, e.name), prefix + e.name + '/') : [prefix + e.name]);
+const shell = listFiles(OUT).filter(f => f !== '_headers' && !f.startsWith('recovery.')).sort();
+const revision = hash8(read('pwa/sw.js') + shell.map(f => f + ':' + hash8(fs.readFileSync(path.join(OUT, f)))).join('\n'));
+const worker = read('pwa/sw.js').replace('__CACHE__', `hf-shell-${revision}`).replace('__FILES__', JSON.stringify(shell));
+fs.writeFileSync(path.join(OUT, 'sw.js'), worker);
+
 
 const count = (dir) => fs.readdirSync(dir, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? count(path.join(dir, e.name)) : 1), 0);
 const kb = (s) => `${Math.round(Buffer.byteLength(s) / 1024)} КБ`;

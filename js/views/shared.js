@@ -67,10 +67,12 @@
   v.occRow = (o, st, today) => {
     const cats = FT.cats;
     const when = FT.u.relDays(o.date, today);
+    const days = FT.u.diffDays(today, o.date);
     const ic = o.kind === 'debt' ? 'card' : cats.icon(o.category, st);
     const tone = o.overdue ? 'neg' : o.kind === 'debt' ? 'warn' : '';
+    const due = o.overdue || days <= 3 ? ' row--due3' : days <= 5 ? ' row--due5' : '';
     const partial = o.remaining < o.amount - 0.005;
-    return `<div class="row row--pay">`
+    return `<div class="row row--pay${due}">`
       + `<span class="row__icon${tone ? ` row__icon--${tone}` : ''}">${icon(ic)}</span>`
       + `<span class="row__main"><span class="row__title" style="display:block">${esc(o.name)}</span>`
       + `<span class="row__sub ${o.overdue ? 'neg' : ''}" style="display:block">${esc(when)} · ${esc(FT.u.fmtShort(o.date))}${o.kind === 'debt' ? ' · долг' : ''}${o.targetRemaining > o.remaining + 0.5 ? ` · по плану ${esc(money(o.targetRemaining, { decimals: 0 }))}` : ''}</span>`
@@ -113,7 +115,6 @@
   };
   const fit = (box) => {
     const view = viewOf(box);
-    if (!view._hand) { view._hand = true; view.addEventListener('touchmove', onTouchMove, { passive: false }); view.addEventListener('wheel', onWheel, { passive: false }); }
     view.style.maxHeight = 'none';
     const units = [...view.querySelectorAll(box.dataset.unit || '.row')];
     const tops = units.map((el) => el.offsetTop);
@@ -166,55 +167,7 @@
     tween(view, Math.min(view.scrollHeight - view.clientHeight, view.scrollTop + view.clientHeight * 0.85));
   });
 
-  /* ---------- «стыковка» прокрутки списка и страницы ----------
-     Список листается внутри карточки. Но как только он дошёл до края, палец (колесо мыши) продолжает листать САМУ СТРАНИЦУ —
-     без отрыва пальца и повторного жеста, в обе стороны. Браузеры передают прокрутку наружу только в начале жеста, поэтому
-     на краю мы подхватываем её сами (с «инерцией» после отпускания пальца). */
-  const outer = document.getElementById('scroller');
-  const canScroll = (view, dy) => (dy > 0 ? view.scrollTop > 0.5 : view.scrollTop < view.scrollHeight - view.clientHeight - 0.5);   // dy > 0: контент едет вниз
-  let fling = 0;
-  const stopFling = () => { cancelAnimationFrame(fling); fling = 0; };
-  const startFling = (v0) => {
-    stopFling();
-    let v = Math.max(-4, Math.min(4, v0));   // не быстрее ~4 px/мс: длинный «пролёт» пугает
-    let last = performance.now();
-    const step = (now) => {
-      const dt = Math.min(48, now - last); last = now;
-      outer.scrollTop -= v * dt;
-      v *= Math.pow(0.94, dt / 16);
-      if (Math.abs(v) > 0.03) fling = requestAnimationFrame(step); else fling = 0;
-    };
-    fling = requestAnimationFrame(step);
-  };
-  let touch = null;
-  document.addEventListener('touchstart', (e) => {
-    stopFling();
-    const view = e.target.closest && e.target.closest('.sbox__view');
-    touch = view && e.touches.length === 1 ? { view, y: e.touches[0].clientY, t: e.timeStamp, v: 0, handed: false } : null;
-  }, { passive: true });
-  /* Слушатели touchmove/wheel с preventDefault вешаем только на сами списки (в fit): неактивный слушатель на документе
-     заставлял бы браузер ждать JS при каждом жесте по всей странице. */
-  const onTouchMove = (e) => {
-    if (!touch || touch.view !== e.currentTarget) return;
-    const y = e.touches[0].clientY, dy = y - touch.y, dt = Math.max(1, e.timeStamp - touch.t);
-    touch.y = y; touch.t = e.timeStamp;
-    touch.v = 0.75 * touch.v + 0.25 * (dy / dt);
-    if (dy === 0 || canScroll(touch.view, dy)) { touch.handed = false; return; }     // список ещё может листаться сам
-    touch.handed = true;
-    if (e.cancelable) e.preventDefault();
-    outer.scrollTop -= dy;
-  };
-  const onWheel = (e) => {
-    if (e.ctrlKey) return;
-    const view = e.currentTarget;
-    const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-    if (canScroll(view, -delta)) return;
-    e.preventDefault();
-    outer.scrollTop += delta;
-  };
-  const endTouch = () => { if (touch && touch.handed && Math.abs(touch.v) > 0.2) startFling(touch.v); touch = null; };
-  document.addEventListener('touchend', endTouch, { passive: true });
-  document.addEventListener('touchcancel', endTouch, { passive: true });
+  // Nested lists use native scroll chaining and momentum, without blocking wheel/touch handlers.
 
   /** Строка ожидаемого дохода (день выплаты) с кнопкой «Записать». */
   v.incomeRow = (e, today) => {

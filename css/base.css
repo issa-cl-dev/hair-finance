@@ -333,10 +333,12 @@ img, svg { -webkit-user-drag: none; }
 .tabbar[data-n="3"] a[aria-current="page"] span { margin-left: 0; }
 /* Четыре раздела (Mini с «Планами»): четыре РАВНЫЕ доли, как на iPhone — значок и под ним маленькая подпись у каждого.
    Кнопки не двигаются при переключении (таблетка — во всю долю), подписи видны все; на 320 px доля ≈ 71 px, «Нагрузка» — ≈ 52. */
-.tabbar[data-n="4"] a, .tabbar[data-n="4"] a[aria-current="page"] { flex: 1 1 0; min-width: 0; padding-inline: 0; flex-direction: column; gap: 3px; font-size: 11px; letter-spacing: 0; }
-.tabbar[data-n="4"] a svg { width: 22px; height: 22px; }
-.tabbar[data-n="4"] a { min-height: 50px; }
-.tabbar[data-n="4"] a span { position: static; width: auto; height: auto; overflow: visible; clip: auto; line-height: 1.1; animation: none; }
+.tabbar[data-n="4"] a, .tabbar[data-n="4"] a[aria-current="page"],
+.tabbar[data-n="5"] a, .tabbar[data-n="5"] a[aria-current="page"] { flex: 1 1 0; min-width: 0; padding-inline: 0; flex-direction: column; gap: 3px; font-size: 11px; letter-spacing: 0; }
+.tabbar[data-n="5"] a, .tabbar[data-n="5"] a[aria-current="page"] { font-size: 10px; gap: 2px; }
+.tabbar[data-n="4"] a svg, .tabbar[data-n="5"] a svg { width: 22px; height: 22px; }
+.tabbar[data-n="4"] a, .tabbar[data-n="5"] a { min-height: 50px; }
+.tabbar[data-n="4"] a span, .tabbar[data-n="5"] a span { position: static; width: auto; height: auto; overflow: visible; clip: auto; line-height: 1.1; animation: none; }
 .tabbar a[aria-current="page"] span { position: static; width: auto; height: auto; overflow: visible; clip: auto; animation: tab-label .35s var(--ease) both; }
 @keyframes tab-label { from { opacity: 0; transform: translateX(-6px); } }
 
@@ -373,11 +375,14 @@ body[data-route="settings"] .fab { display: none; }   /* в настройках
 }
 
 /* ---------- экран ---------- */
-.view { outline: none; transition: opacity .14s ease, transform .16s var(--ease); }
-.view.is-leaving { opacity: 0; transform: translateY(6px); }
+.view { outline: none; transition: opacity .08s ease; }
+.view.is-leaving { opacity: .35; }
 .view.is-entering .page > * {
-  animation: rise .55s var(--ease) backwards;
-  animation-delay: calc(var(--i, 0) * 55ms);
+  animation: screen-fade .22s ease-out;
+}
+@keyframes screen-fade {
+  from { opacity: .35; }
+  to { opacity: 1; }
 }
 @keyframes rise {
   from { opacity: 0; transform: translateY(14px); }
@@ -685,3 +690,5 @@ body[data-route="settings"] .fab { display: none; }   /* в настройках
    стекло заливается плотно (заливка включается до первого снимка — мгновенно), после — плавно возвращается. */
 :root.vt-theme { --glass-fill: color-mix(in srgb, var(--card-solid) 95%, transparent); }
 :root.vt-theme[data-mode] body .tabbar, :root.vt-theme[data-mode] body .fab, :root.vt-theme .profile { transition: none; }
+
+.offline-status { color: var(--text-2); font-size: 13px; line-height: 1.5; margin-bottom: 16px; }

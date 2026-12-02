@@ -26,7 +26,7 @@ const TYPES = {
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
   '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2',
 };
-const PUBLIC = [/^\/(index|pro|privacy)\.html$/, /^\/tests\/(layout|stress|load)\.html$/, /^\/tests\/report\/states\.json$/, /^\/(css|js|fonts|icons)\/[\w./-]+$/, /^\/[\w-]+\.(ico|svg|png|webmanifest)$/, /^\/app\.[0-9a-f]{8}\.(js|css)$/];
+const PUBLIC = [/^\/sw\.js$/, /^\/(index|pro|privacy)\.html$/, /^\/tests\/(layout|stress|load)\.html$/, /^\/tests\/report\/states\.json$/, /^\/(css|js|fonts|icons)\/[\w./-]+$/, /^\/[\w-]+\.(ico|svg|png|webmanifest)$/, /^\/app\.[0-9a-f]{8}\.(js|css)$/];
 
 const lanAddresses = () => Object.values(os.networkInterfaces()).flat()
   .filter((i) => i && i.family === 'IPv4' && !i.internal)

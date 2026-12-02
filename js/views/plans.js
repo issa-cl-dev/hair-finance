@@ -10,7 +10,7 @@
   const { plans: P, cats, icon, fx, v, ui, store } = FT;
   const st = () => store.get();
   const plansView = { title: 'Планы' };
-  const local = { filter: 'all', cat: 'all' };
+  const local = { filter: 'all', cat: 'all', anim: '' };
   const num = (n) => esc(money(n, { decimals: 0 }));
   const rerender = () => FT.app.render({ animate: false });
   const FILTERS = [['all', 'Все'], ['now', 'Этот месяц'], ['bought', 'Куплено']];
@@ -123,10 +123,13 @@
     } else if (local.filter === 'bought') body = `<div class="list">${list.map((p) => planRow(p, s, now, fit, Math.min(counter.k++, 8))).join('')}</div>`;
     else body = P.groups(s, now, list).map((g) => groupBlock(g, s, now, fit, counter)).join('');
 
+    const anim = local.anim;
+    local.anim = '';
+
     return `<section class="card t-plist" style="--i:2" aria-labelledby="h-plist">
       <div class="card__head"><h2 class="card__title" id="h-plist">Мои планы${v.count(active.length, ['покупка', 'покупки', 'покупок'])}</h2></div>
       ${active.length || bought.length ? `<div class="flow-tools plan-tools">${seg}</div>${chips}` : ''}
-      <div class="plan-body">${list.length > 6 ? v.sbox('plans', list.length, 6, body) : body}</div>
+      <div class="plan-body${anim ? ` plan-body--in-${anim}` : ''}">${list.length > 6 ? v.sbox('plans', list.length, 6, body) : body}</div>
     </section>`;
   };
 
@@ -185,12 +188,35 @@
 
   /* ---------- действия ---------- */
   ui.on('plan-open', (el) => plansView.open(el.dataset.id));
+  /* Смена фильтра или категории: таблетка едет сразу, список чуть сдвигается и въезжает новый. */
+  let slideToken = 0;
+  const pressChip = (btn) => {
+    btn.parentElement.querySelectorAll('[aria-pressed]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+  };
+  const slideSwitch = (el, from, to, apply) => {
+    apply();
+    v.boxReset('plans');
+    const card = el.closest('.t-plist');
+    const body = card && card.querySelector('.plan-body');
+    if (!body || v.calm() || from === to) { rerender(); return; }
+    const dir = to > from ? 'r' : 'l';
+    if (el.closest('.segmented')) v.pressSeg(el);
+    else pressChip(el);
+    body.classList.add(`plan-body--out-${dir}`);
+    const t = ++slideToken;
+    setTimeout(() => { if (t !== slideToken) return; local.anim = dir; rerender(); }, 110);
+  };
+  const tabIdx = (el, sel) => [...el.parentElement.querySelectorAll(sel)].indexOf(el);
   ui.on('plans-filter', (el) => {
     if (el.dataset.f === local.filter) return;
-    v.pressSeg(el);
-    local.filter = el.dataset.f; local.cat = 'all'; v.boxReset('plans'); rerender();
+    const from = tabIdx(el.closest('.segmented').querySelector('[aria-pressed="true"]') || el, '[data-f]');
+    slideSwitch(el, from, tabIdx(el, '[data-f]'), () => { local.filter = el.dataset.f; local.cat = 'all'; });
   });
-  ui.on('plans-cat', (el) => { if (el.dataset.c === local.cat) return; local.cat = el.dataset.c; v.boxReset('plans'); rerender(); });
+  ui.on('plans-cat', (el) => {
+    if (el.dataset.c === local.cat) return;
+    const from = tabIdx(el.parentElement.querySelector('[aria-pressed="true"]') || el, '[data-c]');
+    slideSwitch(el, from, tabIdx(el, '[data-c]'), () => { local.cat = el.dataset.c; });
+  });
 
   FT.views.plans = plansView;
 })(window.FT = window.FT || {});
