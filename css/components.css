@@ -238,8 +238,10 @@
   box-shadow: 0 8px 16px -10px color-mix(in srgb, var(--ink) 85%, transparent);
   pointer-events: none;
   opacity: 0;
-  transition: transform .28s var(--ease), width .28s var(--ease), height .28s var(--ease), opacity .2s ease;
+  transition: transform .36s cubic-bezier(0.33, 1.08, 0.52, 1), width .36s cubic-bezier(0.33, 1.08, 0.52, 1), height .36s cubic-bezier(0.33, 1.08, 0.52, 1), opacity .22s ease;
 }
+.plan-tools .segmented button { transition: color .32s var(--ease); }
+.plan-tools .chips .chip--btn { transition: background-color .32s var(--ease), color .32s var(--ease), box-shadow .32s var(--ease), transform .2s var(--ease); }
 .segmented--full { display: flex; }
 .segmented--full > * { flex: 1; }
 
@@ -808,6 +810,37 @@ body.has-toast .fab { transform: translateY(24px) scale(.8); opacity: 0; visibil
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* контур плашки платежа: за 5 дней — мягкий жёлтый неон, за 3 дня и ближе — красный */
+.row--due5, .row--due3 { position: relative; }
+.row--due5 {
+  --due-ring: linear-gradient(135deg,
+    color-mix(in srgb, #e8c96a 22%, transparent),
+    color-mix(in srgb, #d4a832 38%, transparent) 45%,
+    color-mix(in srgb, #e8c96a 18%, transparent));
+}
+.row--due3 {
+  --due-ring: linear-gradient(135deg,
+    color-mix(in srgb, #e88a9a 22%, transparent),
+    color-mix(in srgb, #d45a72 36%, transparent) 45%,
+    color-mix(in srgb, #e88a9a 18%, transparent));
+}
+.row--due5::before, .row--due3::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--due-ring);
+  opacity: 0.85;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.row--due5 { box-shadow: 0 0 10px -6px color-mix(in srgb, #c9a030 18%, transparent); }
+.row--due3 { box-shadow: 0 0 10px -6px color-mix(in srgb, #c45a6e 20%, transparent); }
+
 /* строка платежа: сумма и кнопка «Оплатить» — одним блоком справа */
 .row__amtbox { display: block; }
 .row__side--pay { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
@@ -857,7 +890,7 @@ body.has-toast .fab { transform: translateY(24px) scale(.8); opacity: 0; visibil
   margin: -6px -10px;                    /* запас под тени и обводку фокуса: окно их не обрезает */
   padding: 6px 10px;
   overflow-y: auto;
-  overscroll-behavior-y: none;           /* на краю списка страницу подхватывает JS (v: «стыковка» прокрутки), без «резинки» внутри списка */
+  overscroll-behavior-y: auto;           /* native scroll chaining to the page */
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--text) 24%, transparent) transparent;

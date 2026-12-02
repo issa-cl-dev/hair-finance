@@ -185,7 +185,7 @@
     viewEl.classList.toggle('is-entering', animate);
     clearTimeout(enterTimer);
     // анимация входа заканчивается — убираем класс совсем: «залипшая» анимация держит блоки в отдельных слоях, а в них на iPhone едет каретка
-    if (animate) enterTimer = setTimeout(() => viewEl.classList.remove('is-entering'), 1400);
+    if (animate) enterTimer = setTimeout(() => viewEl.classList.remove('is-entering'), 260);
     // сохраняем положение внутренних прокруток (лента заметок и т.п.)
     const keep = [...viewEl.querySelectorAll('[data-keep-scroll]')].map((el) => el.scrollTop);
     const anchor = entering ? null : pickAnchor();
@@ -235,7 +235,7 @@
       }
     }
     if (!html && iosTab && !a2hsHidden && current === 'home') {
-      html = noticeHtml('Добавьте Hair Finance на экран «Домой».', 'В Safari iPhone стирает данные сайтов, которыми не пользовались неделю. Кнопка «Поделиться» → «На экран “Домой”» — и данные в безопасности.', [['a2hs-hide', 'Понятно']]);
+      html = noticeHtml('Добавьте Hair Finance на экран «Домой».', 'Кнопка «Поделиться» → «На экран “Домой”». Для защиты записей также сохраняйте копию данных в Настройках.', [['a2hs-hide', 'Понятно']]);
     }
     if (noticeEl.innerHTML !== html) noticeEl.innerHTML = html;
     noticeEl.hidden = !html;
@@ -247,8 +247,7 @@
   window.addEventListener('hf:storage-full', syncNotice);
   window.addEventListener('hf:storage-ok', syncNotice);
 
-  /* переход между разделами: старый экран мягко уходит (0.15 с), таблетка навигации едет,
-     новый появляется каскадом. Только opacity/transform — не нагружает телефон. */
+  /* Переход разделов: короткое затухание без сдвига содержимого и каскада карточек. */
   const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   let routeToken = 0;
   const go = () => {
@@ -274,7 +273,7 @@
     };
     if (first || reduced()) { swap(); return; }
     viewEl.classList.add('is-leaving');
-    setTimeout(swap, 150);
+    setTimeout(swap, 80);
   };
 
   const syncBack = () => {

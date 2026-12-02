@@ -1,6 +1,6 @@
 /* ==========================================================================
    Hair Finance — версия приложения: Pro или Mini
-   Pro — все разделы. Mini — только Главная, Нагрузка и Цели (+ Настройки).
+   Pro — все разделы. Mini — Главная, Нагрузка, Цели, Планы, Аналитика (+ Настройки).
    Расчёты и данные у версий общие: меняется лишь набор экранов. Ничего из данных Mini не удаляет —
    то, чего он не показывает (заметки, план), остаётся на месте и видно в Pro.
    Версию задаёт страница: <html data-mode="minimum">. Для проверки можно добавить ?mode=minimum к адресу
@@ -15,7 +15,7 @@
      ?mode=pro в адресе при разработке по-прежнему открывает Pro — чтобы его можно было проверять. */
   const PRO_ON = false;
   const MODES = {                                                           // порядок — как в переключателе: «Mini | Pro»
-    minimum: { label: 'Mini', screens: ['home', 'load', 'goals', 'plans', 'settings'] },
+    minimum: { label: 'Mini', screens: ['home', 'load', 'goals', 'plans', 'analytics', 'settings'] },
     pro: { label: 'Pro', screens: null },                                    // null — все экраны
   };
   const PAGES = { minimum: 'index.html', pro: 'pro.html' };                // страницы собранного сайта (make-deploy.js)

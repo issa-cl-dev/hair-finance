@@ -280,26 +280,17 @@ const voidBelow = (el) => {
       log('клавиатура: шторка закрылась — панель и «+» вернулись (класс не залипает)', !doc.body.classList.contains('kbd-open') && doc.documentElement.style.getPropertyValue('--kb') === '0px');
       delete win.visualViewport.height;
 
-      // 6.3 «стыковка» прокрутки: список дошёл до края — дальше едет страница, и обратно
+      // 6.3 Native scrolling: synthetic events cannot trigger browser momentum.
+      // Verify that application handlers do not cancel gestures; real momentum is checked on devices.
       await go(app, 'home');
-      const flow = doc.querySelector('.t-flow'); sc.scrollTop = flow.offsetTop - 20; await sleep(120);
       const view = doc.querySelector('.t-flow .sbox__view');
-      const fire = (type, y) => { const t = new win.Touch({ identifier: 1, target: view, clientX: 200, clientY: y }); view.dispatchEvent(new win.TouchEvent(type, { touches: type === 'touchend' ? [] : [t], targetTouches: type === 'touchend' ? [] : [t], changedTouches: [t], bubbles: true, cancelable: true })); };
-      view.scrollTop = 120; let a = sc.scrollTop;
-      fire('touchstart', 400); fire('touchmove', 370); fire('touchmove', 330);
-      log('стыковка: в середине списка листается список, страница стоит', near(sc.scrollTop, a, 1));
-      fire('touchend', 330);
-      view.scrollTop = view.scrollHeight; a = sc.scrollTop;
-      const atEnd = () => sc.scrollTop >= sc.scrollHeight - sc.clientHeight - 1;   // ниже списка страницы нет (Mini) — тянуть некуда
-      fire('touchstart', 400); fire('touchmove', 370); fire('touchmove', 330); const down = sc.scrollTop - a;
-      log('стыковка: список в самом низу — палец тянет страницу вниз', down > 40 || (down >= 0 && atEnd()), `страница сдвинулась на ${Math.round(down)}px${atEnd() ? ' (страница уже в самом низу)' : ''}`);
-      fire('touchend', 330); await sleep(30);
-      view.scrollTop = 0; a = sc.scrollTop;
-      fire('touchstart', 300); fire('touchmove', 330); fire('touchmove', 380); const up = a - sc.scrollTop;
-      log('стыковка: список в самом верху — палец тянет страницу вверх', up > 40, `страница сдвинулась на ${Math.round(up)}px`);
-      fire('touchend', 380);
-      const wheel = new win.WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true }); view.scrollTop = view.scrollHeight; a = sc.scrollTop; view.dispatchEvent(wheel);
-      log('стыковка: колесо мыши на краю списка листает страницу', wheel.defaultPrevented && (near(sc.scrollTop - a, 100, 2) || atEnd()));
+      const wheel = new win.WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true });
+      view.dispatchEvent(wheel);
+      const touch = new win.Touch({ identifier: 1, target: view, clientX: 200, clientY: 400 });
+      const move = new win.TouchEvent('touchmove', { touches: [touch], targetTouches: [touch], changedTouches: [touch], bubbles: true, cancelable: true });
+      view.dispatchEvent(move);
+      log('прокрутка: приложение не перехватывает колесо и движение пальца', !wheel.defaultPrevented && !move.defaultPrevented);
+      log('прокрутка: вложенный список разрешает нативную передачу жеста странице', win.getComputedStyle(view).overscrollBehaviorY === 'auto');
 
       // 6.4 «Ещё N» докручивает список сама (без CSS smooth, который в WebView замирает)
       view.scrollTop = 0; doc.querySelector('.t-flow .sbox__more').click(); await sleep(700);
@@ -355,7 +346,7 @@ const voidBelow = (el) => {
       const tabs = [...app.doc.querySelectorAll('#tabbar a')];
       const tb = app.doc.querySelector('#tabbar');
       const active = app.doc.querySelector('#tabbar a[aria-current="page"]');
-      log('320px: четыре раздела в нижней панели, каждый ≥ 44 px, подпись активного видна целиком', tabs.length === 4 && tabs.every((a) => a.offsetWidth >= 44) && tb.scrollWidth <= tb.clientWidth + 1 && active && active.scrollWidth <= active.clientWidth + 1, tabs.map((a) => a.offsetWidth).join(' / '));
+      log('320px: пять разделов в нижней панели, каждый ≥ 44 px, подпись активного видна целиком', tabs.length === 5 && tabs.every((a) => a.offsetWidth >= 44) && tb.scrollWidth <= tb.clientWidth + 1 && active && active.scrollWidth <= active.clientWidth + 1, tabs.map((a) => a.offsetWidth).join(' / '));
       app.fr.remove();
     }
 
@@ -408,8 +399,8 @@ const voidBelow = (el) => {
     if (MODE === 'minimum') {
       const app = await boot(390, 844);
       const tabs = [...app.doc.querySelectorAll('#tabbar a')].map((a) => a.dataset.route);
-      log('нижняя панель: четыре раздела, «Планы» — после «Целей»', tabs.join(',') === 'home,load,goals,plans', tabs.join(','));
-      log('экранов Pro в сборке нет или они не открываются', !app.FT.mode.has('plan') && !app.FT.mode.has('analytics') && !app.FT.mode.has('notes'));
+      log('нижняя панель: пять разделов, «Аналитика» — после «Планов»', tabs.join(',') === 'home,load,goals,plans,analytics', tabs.join(','));
+      log('экранов Pro в сборке нет или они не открываются', !app.FT.mode.has('plan') && !app.FT.mode.has('notes') && app.FT.mode.has('analytics'));
       await go(app, 'plan');
       log('адрес «Плана» открывает Главную', app.FT.app.route() === 'home');
       const w = app.doc.querySelectorAll('#tabbar a');
@@ -460,6 +451,7 @@ const voidBelow = (el) => {
       // 8.4 источники дохода
       const t = FT.u.today();
       const st0 = datasets.demo(FT);
+      st0.debts = []; st0.obligations = []; st0.transactions = []; // поступления не вытеснены четырьмя более ранними платежами
       st0.incomeSources = [
         { id: 'a', name: 'Проект 1', amount: 30000, day: 20, active: true, note: '', createdAt: '2026-01-01' },
         { id: 'b', name: 'Проект 2', amount: 30000, day: 20, active: true, note: '', createdAt: '2026-01-01' },
@@ -471,7 +463,7 @@ const voidBelow = (el) => {
       await go(app, 'settings');
       log('настройки: источники дохода показаны, сумма и дни выплат собраны из них', !!doc.querySelector('#h-src') && /110\s?000/.test(doc.querySelector('#h-src').closest('.card').textContent) && /1-го и 20-го/.test(doc.querySelector('#h-src').closest('.card').textContent));
       log('настройки: поля «Доход в месяц» и «Дни зарплаты» заменены пояснением', !doc.querySelector('input[name="monthlyIncome"]') && !doc.querySelector('input[name="payDays"]') && !!doc.querySelector('input[name="monthlySpend"]'));
-      if (FT.mode.has('analytics')) {
+      if (MODE === 'pro' && FT.mode.has('analytics')) {
         await go(app, 'analytics');
         log('аналитика: есть «Денежный поток» и «Откуда приходят деньги»', !!doc.querySelector('.t-cf .cf-row') && !!doc.querySelector('.t-src .src'));
       }
@@ -530,7 +522,7 @@ const voidBelow = (el) => {
       for (const w of [320, 360, 390, 430]) {
         const app = await boot(w, 800);
         await load(app, 'demo');
-        for (const route of ['home', 'load', 'goals', 'plans']) {
+        for (const route of ['home', 'load', 'goals', 'plans', 'analytics']) {
           await go(app, route);
           const bar = app.doc.querySelector('#tabbar').getBoundingClientRect();
           const links = [...app.doc.querySelectorAll('#tabbar a')];

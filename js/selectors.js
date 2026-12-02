@@ -556,6 +556,54 @@
     });
   };
 
+  /**
+   * Черновик оценки месяца (экран «Аналитика» в Mini).
+   * Берём до трёх прошлых месяцев с доходом или тратами.
+   * Обычные траты — среднее расходов без платежей по долгам. Обычный остаток — средний доход минус эти траты.
+   * Комфортная зона — ±15% от обычного остатка (если он положительный).
+   * Баллы из 100: 50 за траты (обычные = 50, вдвое выше = 0) и 50 за остаток (не ниже обычного = 50).
+   */
+  S.monthReview = (st, today = FT.u.today()) => {
+    const cur = ymOf(today);
+    const past = [];
+    for (let i = 1; i <= 6 && past.length < 3; i++) {
+      const s = S.monthSummary(st, addMonths(cur, -i), today);
+      if (s.income > 0 || s.living > 0) past.push(s);
+    }
+    const avg = (key) => (past.length ? round2(sum(past, (m) => m[key]) / past.length) : 0);
+    const usualIncome = avg('income');
+    const usualSpend = avg('living');
+    const usualLeft = round2(usualIncome - usualSpend);
+    const now = S.monthSummary(st, cur, today);
+    const left = round2(now.income - now.living);
+    const rate = (st.settings && st.settings.saveRate) || 10;
+    let zoneLow = 0;
+    let zoneHigh = 0;
+    if (past.length && usualLeft > 0) {
+      zoneLow = round2(usualLeft * 0.85);
+      zoneHigh = round2(usualLeft * 1.15);
+    } else if (usualIncome > 0) {
+      zoneHigh = round2(usualIncome * rate / 100);
+    }
+    let score = null;
+    if (past.length) {
+      const spendPts = usualSpend > 0
+        ? Math.round(clamp(2 - now.living / usualSpend, 0, 1) * 50)
+        : (now.living <= 0 ? 50 : 25);
+      const leftPts = usualLeft > 0
+        ? Math.round(clamp(left / usualLeft, 0, 1) * 50)
+        : (left >= 0 ? 50 : 0);
+      score = spendPts + leftPts;
+    }
+    const level = score == null ? null : score >= 75 ? 'calm' : score >= 50 ? 'steady' : 'attention';
+    const inZone = !past.length ? null : left + 0.5 >= zoneLow && left - 0.5 <= zoneHigh;
+    return {
+      months: past.length, usualIncome, usualSpend, usualLeft,
+      income: now.income, spend: now.living, left,
+      zoneLow, zoneHigh, inZone, score, level,
+    };
+  };
+
   /* ---------- индекс спокойствия 0–100 ---------- */
   S.calm = (st, today) => {
     if (!S.hasData(st)) return null;

@@ -406,7 +406,32 @@ button.pcard { width: 100%; font: inherit; color: inherit; text-align: left; }
   .analytics .t-leaks { grid-column: span 7; }
   .analytics .t-ins { grid-column: span 5; }
   .analytics .t-cats, .analytics .t-cash, .analytics .t-bab, .analytics .t-how, .analytics .t-cf, .analytics .t-src { grid-column: span 6; }
+  .analytics--demo .demo-main { grid-column: span 7; align-self: stretch; }
+  .analytics--demo .t-demo-month { grid-column: span 5; }
+  /* колесо «Платежи в месяц» на компьютере — чуть крупнее телефона, без доминирования карточки */
+  .load .t-sum .donut { grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); }
+  .load .t-sum .donut__wheel { width: min(100%, 280px); }
+  .load .t-sum .donut__value { font-size: 28px; }
 }
+.demo-main { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+.demo-score-split { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr); }
+.demo-score-split > .card { min-width: 0; }
+@media (min-width: 1100px) {
+  .analytics--demo .demo-score-split { flex: 1 1 auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .analytics--demo .t-demo-cats .donut { grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); }
+  .analytics--demo .t-demo-cats .donut__wheel { width: min(100%, 300px); }
+}
+.t-demo-month .list { grid-template-columns: minmax(0, 1fr); }
+.t-demo-month .row { width: 100%; }
+.t-demo-month .row__side { flex: none; }
+.score { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.score__n { font-size: 56px; font-weight: 300; letter-spacing: -.04em; line-height: 1; }
+.score__of { color: var(--text-2); font-size: 16px; }
+.score-lines { list-style: none; display: grid; gap: 12px; margin: 22px 0 0; padding: 0; }
+.score-lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; }
+.score-lines small { grid-column: 1 / -1; color: var(--text-3); font-size: 12.5px; }
+.score-lines b { font-weight: 500; }
+.score-advice { margin: 18px 0 0; font-size: 15px; line-height: 1.45; }
 
 /* ==========================================================================
    Заметки
@@ -607,19 +632,23 @@ button.pcard { width: 100%; font: inherit; color: inherit; text-align: left; }
 .head-add .swap { justify-items: center; }
 
 /* смена вкладки и фильтра: старое уходит в сторону за 0,11 с, новое въезжает за 0,3 с (только сдвиг и прозрачность) */
-.goals > .page-head .swap__i, .goals > :not(.page-head):not(.goals-tabs), .wish-body { transition: opacity .11s ease-in, transform .11s ease-in; }
-.goals--out-r > :not(.page-head):not(.goals-tabs), .wish-body--out-r { opacity: 0; transform: translateX(-14px); }
-.goals--out-l > :not(.page-head):not(.goals-tabs), .wish-body--out-l { opacity: 0; transform: translateX(14px); }
+.goals > .page-head .swap__i, .goals > :not(.page-head):not(.goals-tabs), .wish-body, .plan-body { transition: opacity .11s ease-in, transform .11s ease-in; }
+.goals--out-r > :not(.page-head):not(.goals-tabs), .wish-body--out-r, .plan-body--out-r { opacity: 0; transform: translateX(-14px); }
+.goals--out-l > :not(.page-head):not(.goals-tabs), .wish-body--out-l, .plan-body--out-l { opacity: 0; transform: translateX(14px); }
 .goals--out-r > .page-head .swap__i.is-on, .goals--out-l > .page-head .swap__i.is-on { opacity: 0; }
 .goals--in-r > :not(.page-head):not(.goals-tabs), .wish-body--in-r { animation: slide-in-r .3s var(--ease) backwards; }
 .goals--in-l > :not(.page-head):not(.goals-tabs), .wish-body--in-l { animation: slide-in-l .3s var(--ease) backwards; }
+.plan-body--in-r { animation: plan-slide-in-r .34s cubic-bezier(0.33, 1.05, 0.52, 1) backwards; }
+.plan-body--in-l { animation: plan-slide-in-l .34s cubic-bezier(0.33, 1.05, 0.52, 1) backwards; }
 .goals--in-r > :nth-child(n+4), .goals--in-l > :nth-child(n+4) { animation-delay: 40ms; }
 .goals--in-r > :nth-child(n+5), .goals--in-l > :nth-child(n+5) { animation-delay: 80ms; }
 .goals--in-r > .page-head .swap__i.is-on, .goals--in-l > .page-head .swap__i.is-on { animation: fade .22s ease-out backwards; }
 @keyframes slide-in-r { from { opacity: 0; transform: translateX(22px); } }
 @keyframes slide-in-l { from { opacity: 0; transform: translateX(-22px); } }
+@keyframes plan-slide-in-r { from { opacity: 0; transform: translateX(18px) scale(0.992); } }
+@keyframes plan-slide-in-l { from { opacity: 0; transform: translateX(-18px) scale(0.992); } }
 @media (prefers-reduced-motion: reduce) {
-  .goals--in-r > *, .goals--in-l > *, .wish-body--in-r, .wish-body--in-l, .goals--in-r .swap__i, .goals--in-l .swap__i { animation: none; }
+  .goals--in-r > *, .goals--in-l > *, .wish-body--in-r, .wish-body--in-l, .plan-body--in-r, .plan-body--in-l, .goals--in-r .swap__i, .goals--in-l .swap__i { animation: none; }
 }
 .goals-tabs .segmented { max-width: 460px; }
 .seg-count { margin-left: 2px; font-size: 12px; font-weight: 400; opacity: .65; }

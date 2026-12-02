@@ -1471,7 +1471,27 @@ test('темп долгов: запас в «безопасно тратить»
 });
 
 /* ---------- две версии: Pro и Mini (T17) ---------- */
-test('версии: Pro — все разделы, Mini — Главная, Нагрузка, Цели, Планы и Настройки; пока Pro выключен — по умолчанию Mini', () => {
+test('оценка месяца: обычный остаток по истории и баллы из 100', () => {
+  const st = empty();
+  st.transactions = [
+    tx('income', 100000, '2026-08-05'), tx('expense', 60000, '2026-08-10'),
+    tx('income', 100000, '2026-09-05'), tx('expense', 70000, '2026-09-10'),
+    tx('income', 80000, '2026-10-05'), tx('expense', 40000, '2026-10-10'),
+  ];
+  const r = S.monthReview(st, '2026-10-20');
+  assert.equal(r.months, 2);
+  assert.equal(r.usualSpend, 65000);
+  assert.equal(r.usualLeft, 35000);
+  assert.equal(r.left, 40000);
+  assert.equal(r.score, 100);
+  assert.equal(r.zoneLow, 29750);
+  assert.equal(r.zoneHigh, 40250);
+  assert.equal(r.inZone, true);
+  const bare = empty();
+  assert.equal(S.monthReview(bare, '2026-10-20').score, null);
+});
+
+test('версии: Pro — все разделы, Mini — Главная, Нагрузка, Цели, Планы, Аналитика и Настройки; пока Pro выключен — по умолчанию Mini', () => {
   const M = window.FT.mode;
   assert.equal(M.PRO_ON, false);                                                  // Pro временно выключен (2026-10-20)
   assert.equal(M.id(), 'minimum');                                                // по умолчанию — Mini
@@ -1479,7 +1499,7 @@ test('версии: Pro — все разделы, Mini — Главная, На
   ['home', 'load', 'plan', 'goals', 'plans', 'analytics', 'notes', 'settings'].forEach((id) => assert.ok(M.has(id), id));
   M.set('minimum');
   assert.equal(M.label(), 'Mini');
-  assert.deepEqual(['home', 'load', 'plan', 'goals', 'plans', 'analytics', 'notes', 'settings'].filter(M.has), ['home', 'load', 'goals', 'plans', 'settings']);
+  assert.deepEqual(['home', 'load', 'plan', 'goals', 'plans', 'analytics', 'notes', 'settings'].filter(M.has), ['home', 'load', 'goals', 'plans', 'analytics', 'settings']);
   M.set('что-то другое');
   assert.equal(M.id(), 'minimum');                                                // неизвестное значение — не ломает, а даёт версию по умолчанию
   M.set('pro');                                                                    // дальше тесты ждут Pro (все экраны)
@@ -1561,7 +1581,7 @@ test('переключатель версии: адрес другой верс�
   assert.equal(urlFor('pro', 'load', '', true), 'pro.html#/load');
   assert.equal(urlFor('minimum', 'goals', '', true), 'index.html#/goals');
   assert.equal(urlFor('minimum', 'plan', '', true), 'index.html#/home');           // Плана в Mini нет → Главная
-  assert.equal(urlFor('minimum', 'analytics', '', true), 'index.html#/home');
+  assert.equal(urlFor('minimum', 'analytics', '', true), 'index.html#/analytics');
   assert.equal(urlFor('pro', 'settings', '', true), 'pro.html#/settings');
   assert.equal(urlFor('pro', 'home', '?tgWebAppStartParam=abc', true), 'pro.html?tgWebAppStartParam=abc#/home');
   assert.equal(urlFor('pro', 'home', '?mode=minimum', true), 'pro.html?mode=pro#/home');   // проверки: ?mode= переносится
